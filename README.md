@@ -105,6 +105,50 @@ HQC's inner code is the first-order Reed–Muller code RM(1,7), with each codewo
 
 See: MacWilliams and Sloane, *The Theory of Error-Correcting Codes*, ch. 13–14 (first-order Reed–Muller codes and their Hadamard-transform decoding).
 
+## Public-key encryption and KEM
+
+[Sparse.agda](src/HQC/Sparse.agda) and [PKE.agda](src/HQC/PKE.agda) implement the quasi-cyclic products in $\mathbb{F}_2[X]/(X^N-1)$ and the HQC PKE equations; [Concatenated.agda](src/HQC/Concatenated.agda) composes the outer and inner codes; [Parameters.agda](src/HQC/Parameters.agda) holds the actual parameter sets; [OuterGuarantees.agda](src/HQC/OuterGuarantees.agda) states correctness. [Tutorial](docs/003_decryption.md).
+
+| HQC | Length / data bytes | Minimum distance | Unknown errors corrected | Known positions corrected |
+|---|---:|---:|---:|---:|
+| 1 | 46 / 16 | 31 | 15 | 30 |
+| 3 | 56 / 24 | 33 | 16 | 32 |
+| 5 | 90 / 32 | 59 | 29 | 58 |
+
+The signatures below are inside `Family … WithCode g root` and its submodules; [DecodingParameters.agda](src/HQC/DecodingParameters.agda) instantiates them as `Level1`, `Level3` and `Level5`.
+
+| Agda | Mathematical content and assumptions |
+|---|---|
+| `outer-correct : ∀ w m → distance w (RS.encode g m) ≤ t → outer w ≡ m` | The executable Reed–Solomon decoder returns $m$ for every received word within $t$ bytes of $\mathrm{encode}(m)$. Error positions and values are arbitrary. The only hypothesis is the distance bound. |
+| `Ring.decrypt-outer : ∀ h x y m r₁ r₂ e → Good m (encode m P.⊕ᵢ P.noise x y r₁ r₂ e) → decode (P.unmask y (P.encryptWord h (P.publicPart h x y) (encode m) r₁ r₂ e)) ≡ m` | Expanded PKE decryption returns $m$ whenever the inner Reed–Muller decoding of codeword plus noise $xr_2-r_1y+e$ is within $t$ bytes of the Reed–Solomon codeword (`Good`). Sampling is not modeled; $h,x,y,r_1,r_2,e$ are arbitrary words. |
+| `failure-mass : mass weight failed ≤ mass weight outside-radius` | For any finite list of weighted trials, the total weight of decryption failures is at most the weight of trials with more than $t$ wrong inner symbols. No independence is assumed. |
+| `key-failure-mass : mass weight key-failed ≤ mass weight outside-radius` | The same bound for disagreement of the keys returned by honest encapsulation and decapsulation. Trials may correlate seeds, salts and messages. |
+| `honest-seeded : ∀ seed m salt → … → Good m (encode m P.⊕ᵢ P.noise x y r₁ r₂ e) → decaps seed ct ≡ key` | Honest seeded KEM: under `Good` for the derived randomness, decapsulation returns the encapsulated key. Seed expansion, sampling and hashing are deterministic function parameters. |
+| `Level3.Minimum.minimum-attained` | The HQC-3 outer code has minimum distance exactly 33 (likewise for the other levels). |
+
+**Scope.** Proved: correctness of the outer decoder within its radius, of expanded decryption and of the honest seeded KEM, both conditional on `Good`. Not proved: a numerical decryption failure rate (it needs the distribution of the samplers), byte serialization, IND-CPA or IND-CCA security, constant-time behaviour, and refinement of the C or SIMD implementations.
+
+[Examples.agda](src/HQC/Examples.agda) and [InterpolationExamples.agda](src/HQC/InterpolationExamples.agda) evaluate encoding, decoding and PKE on small inputs by `refl`.
+
+## Verification
+
+```sh
+agda src/HQC.agda
+```
+
+checks all modules (`--safe`; components without integer or ring imports use `--cubical-compatible`, the rest `--without-K`). From scratch with prebuilt standard-library interfaces this took 10 min 24 s on Agda 2.9.0; the dependency libraries must be registered as above.
+
+[tests/reference.mjs](tests/reference.mjs) compares the Agda JavaScript backend with the reference implementation's test vectors:
+
+```sh
+for entry in src/HQC/Parameters.agda src/HQC/Sparse.agda; do
+  agda --js --js-es6 --js-optimize --no-main --compile-dir=build/js "$entry"
+done
+node tests/reference.mjs build/js "$HQC_REF" all 100
+```
+
+where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). In Quest 28 it matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. These comparisons are regression tests; the theorems above do not depend on them.
+
 ## Provenance
 
 | Modules | Source |
@@ -115,6 +159,7 @@ See: MacWilliams and Sloane, *The Theory of Error-Correcting Codes*, ch. 13–14
 | `HQC.ReedMuller`, `HQC.Radius` | Quest 28, unchanged. |
 | `HQC.Walsh` | Quest 28 | The butterfly `forward` is defined on `ℤ × ℤ` instead of importing Quest 26 `Quadratic` and `Shared.Butterfly`. |
 | `HQC.BMLocator` | Quest 28 | Newton interpolation from agda-polynomial-algebra. |
+| `HQC.Sparse`, `HQC.PKE`, `HQC.Concatenated`, `HQC.Failure`, `HQC.SaltedKEM`, `HQC.Parameters`, `HQC.OuterGuarantees`, `HQC.DecodingParameters`, `HQC.Examples`, `HQC.InterpolationExamples`, `tests/reference.mjs` | Quest 28 | Binary words, commuting shifts, cyclic groups and finite sums from agda-coding-theory and agda-finite-fourier instead of Quest 26 copies. |
 | `HQC.Moments`, `HQC.SymbolDistance` | Quest 28 | `weight`, `miss`, `distance`, `triangle`, `unique` and `certified` replaced by agda-coding-theory. |
 
-Quest 28 is the latest archived HQC development. It is cumulative over Quest 27, whose archive was not recovered; Quest 30 contains ten of its modules unchanged.
+Specification, reference code and research sources are listed in [docs/sources.md](docs/sources.md). Quest 28 is the latest archived HQC development. It is cumulative over Quest 27, whose archive was not recovered; Quest 30 contains ten of its modules unchanged.
