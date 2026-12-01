@@ -3,6 +3,7 @@ module HQC.Moments where
 
 open import HQC.Byte
 open import HQC.Field using (ring; inverse-law; Distinct)
+import Coding.HammingDistance _≟_ as HD
 import Algebra.Bundles as A
 module R = A.CommutativeRing ring
 import Algebra.Properties.CommutativeSemigroup R.+-commutativeSemigroup as Add
@@ -22,11 +23,9 @@ infixr 8 _^_
 _^_ : Byte → ℕ → Byte
 x ^ j = j M.× x
 
+-- The number of nonzero bytes.
 weight : ∀ {n} → Vec Byte n → ℕ
-weight [] = 0
-weight (a ∷ as) with a ≟ 0𝔽
-... | yes _ = weight as
-... | no  _ = suc (weight as)
+weight = HD.weight 0𝔽
 
 moment : ∀ {n} → Vec Byte n → Vec Byte n → ℕ → Byte
 moment [] [] j = 0𝔽

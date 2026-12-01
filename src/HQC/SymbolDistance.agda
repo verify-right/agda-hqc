@@ -11,9 +11,8 @@ private module R = A.CommutativeRing ring
 import Algebra.Properties.CommutativeSemigroup R.*-commutativeSemigroup as Mul
 import Algebra.Properties.CommutativeSemigroup R.+-commutativeSemigroup as Add
 import Algebra.Properties.CommutativeMonoid.Mult R.*-commutativeMonoid as M
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_; _<_; z≤n; s≤s)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_; _<_)
 import Data.Nat.Properties as N
-import Algebra.Properties.CommutativeSemigroup N.+-commutativeSemigroup as Plus
 open import Data.Fin.Base as F using (Fin)
 import Data.Fin.Properties as FP
 open import Data.Vec.Base as V using (Vec; []; _∷_; zipWith; replicate; lookup)
@@ -22,6 +21,8 @@ open import Relation.Nullary.Decidable using (yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; cong; cong₂; trans; sym; subst)
 
 open RS public using (_⊞_; eval-add)
+import Coding.UniqueDecoding _≟_ as UD
+open UD public using (miss; distance; triangle)
 
 moment-horner : ∀ {n} (w : Vec Byte n) b j →
   moment (S.powers n b) w j ≡ (b ^ j) ⊗ RS.eval w (α ^ j)
@@ -53,14 +54,6 @@ zero-checks {n} w p ds nz bound van = positive-sparse-zero (S.powers n 1𝔽) w 
     (trans (cong₂ _⊗_ (one-power (suc j))
       (trans (cong (RS.eval w) (sym (root-at j lt))) (van (F.fromℕ< lt)))) refl))
 
-miss : Byte → Byte → ℕ
-miss a b with a ≟ b
-... | yes _ = 0
-... | no  _ = 1
-
-distance : ∀ {n} → Vec Byte n → Vec Byte n → ℕ
-distance [] [] = 0
-distance (a ∷ as) (b ∷ bs) = miss a b + distance as bs
 
 wt-diff : ∀ {n} (u v : Vec Byte n) → weight (u ⊞ v) ≡ distance u v
 wt-diff [] [] = refl
@@ -75,19 +68,6 @@ private
   diff-zero [] [] eq = refl
   diff-zero (a ∷ u) (b ∷ v) eq = cong₂ _∷_ (xor-zero a b (cong V.head eq)) (diff-zero u v (cong V.tail eq))
 
-  miss-triangle : ∀ a b c → miss a b ≤ miss c a + miss c b
-  miss-triangle a b c with a ≟ b | c ≟ a | c ≟ b
-  ... | yes _ | _ | _ = z≤n
-  ... | no neq | yes ca | yes cb = ⊥-elim (neq (trans (sym ca) cb))
-  ... | no _ | yes _ | no _ = s≤s z≤n
-  ... | no _ | no _ | yes _ = s≤s z≤n
-  ... | no _ | no _ | no _ = s≤s z≤n
-
-triangle : ∀ {n} (u v w : Vec Byte n) → distance u v ≤ distance w u + distance w v
-triangle [] [] [] = z≤n
-triangle (a ∷ u) (b ∷ v) (c ∷ w) = subst (miss a b + distance u v ≤_)
-  (Plus.medial (miss c a) (miss c b) (distance w u) (distance w v))
-  (N.+-mono-≤ (miss-triangle a b c) (triangle u v w))
 
 module Code (t k : ℕ) where
   open S.Code t k using (n; p; roots; decode)
@@ -105,8 +85,11 @@ module Code (t k : ℕ) where
       van i = trans (eval-add u v (lookup roots i)) (trans (cong₂ _⊕_
         (RS.code-root g a (lookup roots i) (root i)) (RS.code-root g b (lookup roots i) (root i))) refl)
 
+    -- Minimum distance 2t+1 gives unique decoding within radius t.
+    module Radius = UD.Code.Radius (RS.encode g) t (λ a b h → close-codewords a b (N.≤-pred h))
+
     unique : ∀ w (a b : Vec Byte k) → distance w (RS.encode g a) ≤ t → distance w (RS.encode g b) ≤ t → a ≡ b
-    unique w a b ha hb = close-codewords a b (N.≤-trans (triangle (RS.encode g a) (RS.encode g b) w) (N.+-mono-≤ ha hb))
+    unique = Radius.unique
 
     certified : ∀ w m → distance w (RS.encode g (decode w)) ≤ t → distance w (RS.encode g m) ≤ t → decode w ≡ m
-    certified w m = unique w (decode w) m
+    certified = Radius.certified decode
