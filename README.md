@@ -51,7 +51,7 @@ HQC's outer code is a shortened Reed–Solomon code over GF(2⁸) with $2t$ pari
 
 ### Decoding with known positions
 
-[SyndromeDecoder.agda](src/HQC/SyndromeDecoder.agda) is the decoder of the reference implementation `reed_solomon.c`: syndromes, a capped Berlekamp–Massey loop, root search over message positions and Forney's formula. [Magnitudes.agda](src/HQC/Magnitudes.agda) recovers error values at known positions by interpolation.
+[SyndromeDecoder.agda](src/HQC/SyndromeDecoder.agda) is the decoder of the reference implementation `reed_solomon.c`: syndromes, a capped Berlekamp–Massey loop, root search over message positions and Forney's formula. [Magnitudes.agda](src/HQC/Magnitudes.agda) recovers error values at known positions by interpolation. [WindowConventions.agda](src/HQC/WindowConventions.agda): `same-amplitude` shows that it agrees with agda-finite-fourier's `Fourier.Vandermonde.recover`, which reads the moments $0,\dots,s-1$ instead of $1,\dots,s$, at every nonzero error position.
 
 | Agda | Mathematical content |
 |---|---|
@@ -153,6 +153,7 @@ where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc
 
 | Modules | Source |
 |---|---|
+| `HQC.WindowConventions` | Quest 30 `Spectral/ReedSolomon.agda` | Imports `Fourier.Vandermonde` and `Polynomial.Newton` from the libraries. |
 | `HQC.Byte`, `HQC.ByteLaws`, `HQC.Field`, `HQC.SyndromeDecoder`, `HQC.KeyEquation`, `HQC.SyndromeColumns`, `HQC.Magnitudes`, `HQC.MinimumDistance` | Quest 28 `HQC/`, unchanged. |
 | `HQC.ReedSolomon` | Quest 28 | Newton interpolation and `eval-append` from agda-polynomial-algebra instead of Quest 26 `PolynomialCRT.Newton` and `Shared.VectorPolynomial`. |
 | `HQC.PolynomialDivision`, `HQC.PolynomialAction`, `HQC.PolynomialEuclid`, `HQC.TruncatedSeries`, `HQC.Forney`, `HQC.Evaluator`, `HQC.GeometricLocator`, `HQC.OneError`, `HQC.BMRecurrence`, `HQC.BMRegisters`, `HQC.BMInvariant`, `HQC.ErrorSupport`, `HQC.LocatedDecoder`, `HQC.EuclideanKeyEquation`, `HQC.DecodingExamples` | Quest 28, unchanged. |
