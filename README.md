@@ -91,6 +91,20 @@ The proofs follow the reference decoder step by step. Let the errors have locato
 
 The Rocq library infotheo proves decoding of generalized RS codes through Euclid and uniqueness of key-equation solutions (Affeldt, Garrigue and Saikawa, [ecc_classic/grs.v](https://github.com/affeldt-aist/infotheo/blob/master/ecc_classic/grs.v)). The HQC decoder instead uses a capped Berlekamp–Massey loop, which needs its own invariant.
 
+## Reed–Muller inner code
+
+HQC's inner code is the first-order Reed–Muller code RM(1,7), with each codeword bit repeated. A message byte selects an affine Boolean function on $\mathbb{F}_2^7$; the codeword lists its values. [ReedMuller.agda](src/HQC/ReedMuller.agda) stores a block as a cube of depth `d` with `r` copies per leaf.
+
+| Agda | Mathematical content |
+|---|---|
+| `spectrum-distance : ∀ {d r} (w : Block d r) m → score (spectrum w) m ≡ distance w m` | The recursive cost table (a fast Hadamard transform on counts) gives the distance to every codeword. |
+| `nearest : ∀ {d r} (w : Block d r) m → distance w (decode w) ≤ distance w m` | The decoder, with the reference's peak and tie order, returns a nearest codeword. |
+| [`separation : ∀ {d r} (w : Block d r) a b → a ≢ b → gap d r ≤ distance w a + distance w b`](src/HQC/Radius.agda) | Two distinct codewords cannot both be close to $w$; `gap d r` is the minimum distance: $2^{d-1}r$ for $d\ge 1$, and $r$ for the repetition code $d=0$. |
+| [`correct : ∀ {d r} (w : Block d r) m → distance w m + distance w m < gap d r → decode w ≡ m`](src/HQC/Radius.agda) | The decoder corrects fewer than half the minimum distance. |
+| [`walsh-butterfly`](src/HQC/Walsh.agda) | On signed scores, one stage of the cost recursion is the radix-2 butterfly with twiddle factor 1, i.e. one step of the [Walsh–Hadamard transform](https://en.wikipedia.org/wiki/Hadamard_transform). |
+
+See: MacWilliams and Sloane, *The Theory of Error-Correcting Codes*, ch. 13–14 (first-order Reed–Muller codes and their Hadamard-transform decoding).
+
 ## Provenance
 
 | Modules | Source |
@@ -98,6 +112,8 @@ The Rocq library infotheo proves decoding of generalized RS codes through Euclid
 | `HQC.Byte`, `HQC.ByteLaws`, `HQC.Field`, `HQC.SyndromeDecoder`, `HQC.KeyEquation`, `HQC.SyndromeColumns`, `HQC.Magnitudes`, `HQC.MinimumDistance` | Quest 28 `HQC/`, unchanged. |
 | `HQC.ReedSolomon` | Quest 28 | Newton interpolation and `eval-append` from agda-polynomial-algebra instead of Quest 26 `PolynomialCRT.Newton` and `Shared.VectorPolynomial`. |
 | `HQC.PolynomialDivision`, `HQC.PolynomialAction`, `HQC.PolynomialEuclid`, `HQC.TruncatedSeries`, `HQC.Forney`, `HQC.Evaluator`, `HQC.GeometricLocator`, `HQC.OneError`, `HQC.BMRecurrence`, `HQC.BMRegisters`, `HQC.BMInvariant`, `HQC.ErrorSupport`, `HQC.LocatedDecoder`, `HQC.EuclideanKeyEquation`, `HQC.DecodingExamples` | Quest 28, unchanged. |
+| `HQC.ReedMuller`, `HQC.Radius` | Quest 28, unchanged. |
+| `HQC.Walsh` | Quest 28 | The butterfly `forward` is defined on `ℤ × ℤ` instead of importing Quest 26 `Quadratic` and `Shared.Butterfly`. |
 | `HQC.BMLocator` | Quest 28 | Newton interpolation from agda-polynomial-algebra. |
 | `HQC.Moments`, `HQC.SymbolDistance` | Quest 28 | `weight`, `miss`, `distance`, `triangle`, `unique` and `certified` replaced by agda-coding-theory. |
 
