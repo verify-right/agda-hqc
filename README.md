@@ -2,7 +2,7 @@
 
 Constructive proofs about the error-correcting codes and the public-key encryption of [HQC](https://pqc-hqc.org/), the code-based key-encapsulation mechanism selected by NIST in 2025. The executable target is the HQC team's specification v5.1 and reference implementation v5.1.0.
 
-Depends on the Agda standard library 2.4.1, [agda-polynomial-algebra](https://github.com/verify-right/agda-polynomial-algebra), [agda-finite-fourier](https://github.com/verify-right/agda-finite-fourier) and [agda-coding-theory](https://github.com/verify-right/agda-coding-theory); register all four in `~/.agda/libraries`. CI pins agda-polynomial-algebra at `1f31bf1`, agda-finite-fourier at `933bd1b` and agda-coding-theory at `a8f860a` in [agda.yml](.github/workflows/agda.yml).
+Depends on the Agda standard library 2.4.1, [agda-polynomial-algebra](https://github.com/verify-right/agda-polynomial-algebra), [agda-finite-fourier](https://github.com/verify-right/agda-finite-fourier), [agda-coding-theory](https://github.com/verify-right/agda-coding-theory) and [agda-number-theory](https://github.com/verify-right/agda-number-theory) (multiplicative orders); register all five in `~/.agda/libraries`. CI pins agda-polynomial-algebra at `1f31bf1`, agda-finite-fourier at `ccd56ae` (branch `number-theory`), agda-coding-theory at `a8f860a` and agda-number-theory at `3adf627` in [agda.yml](.github/workflows/agda.yml).
 
 [Tutorials](TUTORIALS.md) · [Decisions](DECISIONS.md)
 

@@ -14,7 +14,7 @@ open import Level using (lift)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; cong; cong₂; trans; sym)
 import Polynomial.Newton ring as Newton
 import Polynomial.Vector L.semiring as V
-import Algebra.FinitePowerOrder L.*-monoid as Pow
+import Order.Period L.*-monoid as Pow
 open Newton public using (eval)
 import Algebra.Properties.CommutativeSemigroup L.+-commutativeSemigroup as Add
 import Algebra.Properties.CommutativeSemigroup L.*-commutativeSemigroup as Mul

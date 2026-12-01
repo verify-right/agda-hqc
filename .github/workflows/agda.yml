@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: verify-right/agda-finite-fourier
-          ref: 933bd1bf68567ede4c26d3e34826a45f03e24b0c
+          ref: ccd56ae6cec230e9da2db25f6d8201c7e7263f4f
           path: _deps/agda-finite-fourier
 
       - uses: actions/checkout@v5
@@ -37,8 +37,14 @@ jobs:
           ref: a8f860a9367880b573c96cad7caaa7d7d4458301
           path: _deps/agda-coding-theory
 
+      - uses: actions/checkout@v5
+        with:
+          repository: verify-right/agda-number-theory
+          ref: 3adf6272146f6f68f26876116d3d721624bf8199
+          path: _deps/agda-number-theory
+
       - run: |
-          for lib in agda-polynomial-algebra agda-finite-fourier agda-coding-theory; do
+          for lib in agda-polynomial-algebra agda-finite-fourier agda-coding-theory agda-number-theory; do
             echo "$GITHUB_WORKSPACE/_deps/$lib/$lib.agda-lib" >> "${{ steps.agda.outputs.agda-dir }}/libraries"
           done
 
