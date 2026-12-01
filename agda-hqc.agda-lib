@@ -1,3 +1,4 @@
 name: agda-hqc
 include: src
-depend: standard-library-2.4 agda-polynomial-algebra
+depend: standard-library-2.4 agda-polynomial-algebra agda-finite-fourier agda-coding-theory
+flags: -WnoUnsupportedIndexedMatch

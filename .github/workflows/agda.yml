@@ -19,6 +19,29 @@ jobs:
 
       - run: echo standard-library-2.4 > "$AGDA_DIR/defaults"
 
+      - uses: actions/checkout@v5
+        with:
+          repository: verify-right/agda-polynomial-algebra
+          ref: 1f31bf10ebaa950bcb44b2a7b85186b7b803c3fa
+          path: _deps/agda-polynomial-algebra
+
+      - uses: actions/checkout@v5
+        with:
+          repository: verify-right/agda-finite-fourier
+          ref: 933bd1bf68567ede4c26d3e34826a45f03e24b0c
+          path: _deps/agda-finite-fourier
+
+      - uses: actions/checkout@v5
+        with:
+          repository: verify-right/agda-coding-theory
+          ref: a8f860a9367880b573c96cad7caaa7d7d4458301
+          path: _deps/agda-coding-theory
+
+      - run: |
+          for lib in agda-polynomial-algebra agda-finite-fourier agda-coding-theory; do
+            echo "$GITHUB_WORKSPACE/_deps/$lib/$lib.agda-lib" >> "${{ steps.agda.outputs.agda-dir }}/libraries"
+          done
+
       - uses: actions/cache@v4
         with:
           path: ${{ steps.agda.outputs.agda-dir }}/libraries.d/agda-stdlib-2.4.1/_build
