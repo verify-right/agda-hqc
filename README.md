@@ -60,12 +60,45 @@ HQC's outer code is a shortened Reed–Solomon code over GF(2⁸) with $2t$ pari
 
 Correctness of the syndrome decoder for unknown errors is in the next section.
 
+## The Berlekamp–Massey decoder
+
+The proofs follow the reference decoder step by step. Let the errors have locators `xs` (distinct, nonzero, $s\le t$ of them) and values `es`. `Fny.locator xs` is $\prod_i(1+x_iX)$, `checks xs es` the syndrome sequence. [Tutorial](docs/002_berlekamp-massey.md).
+
+| Agda | Mathematical content |
+|---|---|
+| [`key-equation : ∀ {n} (xs es : Vec Byte n) → conv (locator xs) (input xs es) ≗ conv (numerator xs es) unit`](src/HQC/Evaluator.agda) | The locator times the formal syndrome series is the error evaluator, in every coefficient. |
+| [`finite-recurrence : ∀ {d} (p : Vec Byte (suc d)) → (∀ j → j < s → conv p (checks xs es) (d + j) ≡ 0𝔽) → ∀ j → conv p (checks xs es) (d + j) ≡ 0𝔽`](src/HQC/BMRecurrence.agda) | A connection polynomial passing $s$ consecutive checks passes all later ones. |
+| [`identify : ∀ (p : Vec Byte (suc s)) → head p ≡ 1𝔽 → (∀ j → j < s → conv p y (s + j) ≡ 0𝔽) → p ≡ Fny.locator xs`](src/HQC/BMLocator.agda) | A normalized polynomial with $s+1$ coefficients passing $s$ checks is the error locator. Uniqueness is Newton interpolation (`Polynomial.Newton.recover`). |
+| [`locator-correct : ∀ t (cap : s ≤ t) → S.locator t (sample y 0 (t + t)) ≡ padRight (s≤s cap) 0𝔽 (Fny.locator xs)`](src/HQC/BMLocator.agda) | The capped Berlekamp–Massey loop returns the locator, padded to $t+1$ coefficients. |
+| [`forney : ∀ {n} (xs es : Vec Byte n) (i : Fin n) → Distinct xs → lookup xs i ≢ 0𝔽 → ∀ a → correctSymbol (locator xs) (numerator xs es) (oddTerms false (locator xs)) (lookup xs i) a ≡ a ⊕ lookup es i`](src/HQC/Forney.agda) | Forney's formula recovers each error value; adding it cancels the error. |
+| [`Located.located : ∀ g → (∀ i → eval (g ∷ʳ 1𝔽) (lookup roots i) ≡ 0𝔽) → LocatorCorrect → ∀ m → decode (RS.encode g m ⊞ e) ≡ m`](src/HQC/LocatedDecoder.agda) | If the loop returns the padded locator, the decoder recovers the message. With `locator-correct`, this gives correction of every error of weight at most $t$ (`outer-correct` in the PKE section). |
+| [`correct-one`](src/HQC/OneError.agda) | A direct proof for a single error, where the loop state is a linear polynomial. |
+
+### Euclid's algorithm
+
+[PolynomialDivision.agda](src/HQC/PolynomialDivision.agda), [PolynomialEuclid.agda](src/HQC/PolynomialEuclid.agda), [EuclideanKeyEquation.agda](src/HQC/EuclideanKeyEquation.agda). Byte polynomials of any length; equality compares all coefficients, including implicit zeros.
+
+| Agda | Mathematical content |
+|---|---|
+| `division-eval : ∀ {p n} (g : Vec Byte p) (w : Vec Byte n) x → (eval (g ∷ʳ 1𝔽) x ⊗ eval (proj₁ (divide g w)) x) ⊕ eval (proj₂ (divide g w)) x ≡ eval w x` | Monic long division. |
+| `extended : ∀ a b → Result a b` | The [extended Euclidean algorithm](https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm) returns a gcd with divisibility witnesses and Bézout cofactors. |
+| `greatest : ∀ {a b} (r : Result a b) d → d ∣ a → d ∣ b → d ∣ gcd r` | Every common divisor divides the gcd. |
+| `bezout-polynomial : ∀ {a b} (r : Result a b) → gcd r ≃ (left r *ᵖ a) +ᵖ (right r *ᵖ b)` | Bézout identity. |
+| `stopped : ∀ cutoff a b → Short cutoff a b` | Euclid stopped at a degree cutoff returns a short remainder with a Bézout row for the original inputs. |
+| `euclid-agrees : ∀ {c} t (cap : s ≤ t) (r : Vec Byte s) (p : Vec Byte (suc s)) (h : Vec Byte c) → head p ≡ 1𝔽 → Combination (pack r) (pack p) (pack (prefix (t + t) y)) (pack h) (pack (power-of-X (t + t))) → S.locator t (sample y 0 (t + t)) ≡ padRight (s≤s cap) 0𝔽 p` | A normalized Bézout row with the error-count degree bounds yields the same locator as Berlekamp–Massey. |
+
+[DecodingExamples.agda](src/HQC/DecodingExamples.agda) decodes two errors in a shortened code and computes the same locator by Euclid and by Berlekamp–Massey.
+
+The Rocq library infotheo proves decoding of generalized RS codes through Euclid and uniqueness of key-equation solutions (Affeldt, Garrigue and Saikawa, [ecc_classic/grs.v](https://github.com/affeldt-aist/infotheo/blob/master/ecc_classic/grs.v)). The HQC decoder instead uses a capped Berlekamp–Massey loop, which needs its own invariant.
+
 ## Provenance
 
 | Modules | Source |
 |---|---|
 | `HQC.Byte`, `HQC.ByteLaws`, `HQC.Field`, `HQC.SyndromeDecoder`, `HQC.KeyEquation`, `HQC.SyndromeColumns`, `HQC.Magnitudes`, `HQC.MinimumDistance` | Quest 28 `HQC/`, unchanged. |
 | `HQC.ReedSolomon` | Quest 28 | Newton interpolation and `eval-append` from agda-polynomial-algebra instead of Quest 26 `PolynomialCRT.Newton` and `Shared.VectorPolynomial`. |
+| `HQC.PolynomialDivision`, `HQC.PolynomialAction`, `HQC.PolynomialEuclid`, `HQC.TruncatedSeries`, `HQC.Forney`, `HQC.Evaluator`, `HQC.GeometricLocator`, `HQC.OneError`, `HQC.BMRecurrence`, `HQC.BMRegisters`, `HQC.BMInvariant`, `HQC.ErrorSupport`, `HQC.LocatedDecoder`, `HQC.EuclideanKeyEquation`, `HQC.DecodingExamples` | Quest 28, unchanged. |
+| `HQC.BMLocator` | Quest 28 | Newton interpolation from agda-polynomial-algebra. |
 | `HQC.Moments`, `HQC.SymbolDistance` | Quest 28 | `weight`, `miss`, `distance`, `triangle`, `unique` and `certified` replaced by agda-coding-theory. |
 
 Quest 28 is the latest archived HQC development. It is cumulative over Quest 27, whose archive was not recovered; Quest 30 contains ten of its modules unchanged.
