@@ -21,3 +21,11 @@ coordinate₀ = refl
 coordinate₄ : count (λ r → (weight r ≡ᵇ 2) ∧ C.Shift.F.act x r (suc (suc (suc (suc zero))))) (vectors 7) ≡ 12
 coordinate₄ = refl
 
+
+-- The parity of coordinates 0 and 1 of x·r. Here u = (circulant x)ᵀ(δ₀ ⊕ δ₁)
+-- has weight 2|x| − 2·A(1) = 6 − 2·2 = 2, where A(1) = |{0,1,2} ∩ {1,2,3}| = 2.
+-- So Σ_{j odd} C(2, j)·C(5, 1) = 2·5 = 10 of the 21 vectors give odd parity.
+open import Coding.Binary using (dot; delta; _⊞_)
+
+two-coordinates : count (λ r → (weight r ≡ᵇ 2) ∧ dot (delta zero ⊞ delta (suc zero)) (C.Shift.F.act x r)) (vectors 7) ≡ 10
+two-coordinates = refl

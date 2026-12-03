@@ -86,3 +86,33 @@ coordinate-count x i b =
         (FW.weight-permute (reflect i) x) (FW.zeros-permute (reflect i) x)))
   where
   x′ = λ j → x (Shift.shift j i)
+
+------------------------------------------------------------------------
+-- Parities of several coordinates.
+
+open import Coding.Binary using (Matrix; apply; tr; dot; dot-cong; adjoint)
+
+-- The matrix of r ↦ x·r: row i is x ∘ σᵢ.
+circulant : Word n → Matrix n n
+circulant x i k = x (Shift.shift k i)
+
+-- x·r = (circulant x) r.
+product-matrix : ∀ (x r : Word n) i → Shift.F.act x r i ≡ apply (circulant x) r i
+product-matrix x r i = trans (coordinate x r i) (sym (xor-sum (λ k → x (Shift.shift k i) ∧ r k)))
+
+-- A parity of coordinates of x·r is one overlap parity of r:
+-- ⟨a, x·r⟩ = ⟨u, r⟩ with u = (circulant x)ᵀ a.
+parity-adjoint : ∀ (x r a : Word n) → dot a (Shift.F.act x r) ≡ odd (common (apply (tr (circulant x)) a) r)
+parity-adjoint x r a = trans (dot-cong a (product-matrix x r))
+  (trans (adjoint (circulant x) a r) (xor-sum (λ k → apply (tr (circulant x)) a k ∧ r k)))
+
+-- The number of weight-b vectors r with ⟨a, x·r⟩ = 1 depends only on
+-- |u|, u = (circulant x)ᵀ a:  Σ_{j ≤ b, j odd} C(|u|, j)·C(n − |u|, b − j).
+-- Taking a = δᵢ recovers `coordinate-count`; a = δᵢ ⊕ δⱼ gives the parity
+-- of two coordinates, with |u| = |x∘σᵢ ⊕ x∘σⱼ| = 2|x| − 2|x∘σᵢ ∧ x∘σⱼ|
+-- determined by the cyclic autocorrelation of x.
+parity-count : ∀ (x a : Word n) b →
+  count (λ r → (weight r ≡ᵇ b) ∧ dot a (Shift.F.act x r)) (vectors n)
+    ≡ upto (λ j → if odd j then choose (weight (apply (tr (circulant x)) a)) j * choose (zeros (apply (tr (circulant x)) a)) (b ∸ j) else 0) b
+parity-count x a b = trans (FW.count-cong (λ r → cong ((weight r ≡ᵇ b) ∧_) (parity-adjoint x r a)) (vectors n))
+  (FW.odd-overlap (apply (tr (circulant x)) a) b)
