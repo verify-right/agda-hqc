@@ -16,7 +16,9 @@ import HQC.ReedMuller as RM
 import HQC.SaltedKEM as KEM
 import Data.Fin.Properties as FP
 import Data.Bool.Properties as B
-open import HQC.Failure using (mass; failure-bound; module Symbols)
+open import HQC.Failure using (mass; mass-mono; failure-bound; module Symbols)
+import HQC.MaximumLikelihood
+import Probability.Counting as Count
 open import Probability.Counting using (sum)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n; s≤s)
 import Data.Nat.Properties as N
@@ -136,16 +138,44 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
 
           -- (t + 1)·Pr[key ≠ sent] ≤ Σⱼ Pr[RS symbol j wrong], with no
           -- independence assumption among symbols.
+          received-word : Fin z → Received
+          received-word i = let pk = publicKey (seed i)
+                                pub , x , y , σ = expand (seed i)
+                                r₁ , r₂ , e = masks (proj₂ (derive (hash pk) (message i) (salt i)))
+                            in encode (message i) P.⊕ᵢ P.noise x y r₁ r₂ e
+
           received : Fin z → Vec Byte n
-          received i = let pk = publicKey (seed i)
-                           pub , x , y , σ = expand (seed i)
-                           r₁ , r₂ , e = masks (proj₂ (derive (hash pk) (message i) (salt i)))
-                       in inner (encode (message i) P.⊕ᵢ P.noise x y r₁ r₂ e)
+          received i = inner (received-word i)
 
           key-failure-symbols : suc t * mass weight key-failed
             ≤ sum (λ j → mass weight (λ i → Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j)))
           key-failure-symbols = Symbols.decoder-markov _≟_ equal (λ a → dec-true (equal? a a) refl) sent got weight
             received (λ i → RS.encode g (message i)) t (λ i ok → honest-seeded (seed i) (message i) (salt i) ok)
+
+          -- Each RS symbol is the image of an RM block decoding. A wrong
+          -- symbol needs a wrong block, and a wrong block needs a competing
+          -- RM codeword at least as close (agda-coding-theory). So
+          --   (t + 1)·Pr[key ≠ sent] ≤ Σⱼ Σₐ Pr[competitor a of block j is at least as close],
+          -- for any distribution of seeds, messages and salts.
+          intended : Fin z → Fin n → RM.Symbol d
+          intended i j = toSymbol (lookup (RS.encode g (message i)) j)
+
+          private
+            module ML = HQC.MaximumLikelihood.Failure N.+-*-commutativeSemiring Count.ordered d copies
+
+            symbol-block : ∀ j → mass weight (λ i → Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j))
+              ≤ mass weight (λ i → not (does (RM.decode (Codec.block (received-word i) j) HQC.MaximumLikelihood.≟ intended i j)))
+            symbol-block j = mass-mono weight _ _ (λ i ok → let c = lookup (RS.encode g (message i)) j in
+              trans (cong (λ b → Symbols.wrong _≟_ b c)
+                (trans (VP.lookup∘tabulate (λ j → fromSymbol (RM.decode (Codec.block (received-word i) j))) j)
+                  (trans (cong fromSymbol (holds (RM.decode (Codec.block (received-word i) j) HQC.MaximumLikelihood.≟ intended i j) ok)) (section c))))
+                (cong not (dec-true (c ≟ c) refl)))
+
+          key-failure-blocks : suc t * mass weight key-failed
+            ≤ sum (λ j → sum (λ a → mass weight (ML.S.competes (λ i → intended i j)
+                (λ i → ML.error (intended i j) (Codec.block (received-word i) j)) a)))
+          key-failure-blocks = N.≤-trans key-failure-symbols (Count.sum-mono (λ j → N.≤-trans (symbol-block j)
+            (ML.block-failure (Count.nonneg weight) (λ i → intended i j) (λ i → Codec.block (received-word i) j))))
 
       module Trials {z : ℕ} (weight : Fin z → ℕ)
         (h x y : Fin z → Coding.Binary.Word (suc predN)) (m : Fin z → Vec Byte k)

@@ -144,7 +144,13 @@ The theorem describes one coordinate only. Different coordinates of $x\cdot r$ a
 
 [Failure.agda](src/HQC/Failure.agda) defines failure mass as the weighted event count `Pr` of agda-probability's `Probability.Counting`. `decoder-markov` composes a threshold decoder with per-symbol errors: if the decoder recovers whenever at most $t$ symbols are wrong, then $(t+1)\Pr[\text{failure}]\le\sum_j\Pr[\text{symbol } j\text{ wrong}]$. The proof is Markov's inequality on the Hamming distance plus linearity of expectation, so it needs no independence between symbols. `key-failure-symbols` in [OuterGuarantees.agda](src/HQC/OuterGuarantees.agda) applies it to the KEM key with the RS radius $t$.
 
-This bound gives nothing for the actual parameter sets. For HQC-1/3/5 the expected number of bit errors in an RM block (about 130, 232 and 238) already exceeds the unique-decoding radius of the duplicated RM code (96, 160 and 160). A useful bound needs the maximum-likelihood RM decoder and the joint distribution of errors within a block.
+This bound gives nothing for the actual parameter sets. For HQC-1/3/5 with the v5.1 weights, the expected number of bit errors in an RM block (about 132, 233 and 240) already exceeds the unique-decoding radius of the duplicated RM code (96, 160 and 160). A useful bound needs the maximum-likelihood RM decoder and the joint distribution of errors within a block.
+
+[MaximumLikelihood.agda](src/HQC/MaximumLikelihood.agda) treats the RM decoder as a proved nearest-codeword decoder. `distance-flatten` identifies the RM distance with the Hamming distance of flattened blocks, and `symbols`/`complete` enumerate the $2^{d+1}$ symbols. With `ReedMuller.nearest`, agda-coding-theory's `Symbols.failure-bound` gives `Failure.block-failure`: for any distribution of sent symbols and received blocks,
+$$\Pr[\text{block decoded wrongly}]\le\sum_a\Pr\big[a\ne\text{sent}\wedge 2\lvert e\wedge(c_{\text{sent}}\oplus c_a)\rvert\ge\lvert c_{\text{sent}}\oplus c_a\rvert\big],$$
+where $e$ is the block's error pattern. `key-failure-blocks` in [OuterGuarantees.agda](src/HQC/OuterGuarantees.agda) composes it with `key-failure-symbols`:
+$$(t+1)\Pr[\text{key}\ne\text{sent}]\le\sum_j\sum_a\Pr[\text{competitor }a\text{ of block }j\text{ is at least as close}].$$
+No step assumes independent coordinates or a binary symmetric channel. A numerical bound from it still needs an estimate of $\Pr[2\lvert e\wedge c\rvert\ge\lvert c\rvert]$ for the actual error distribution restricted to one block. The specification (§6.1.2) evaluates that term under a binary symmetric channel.
 
 [Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
 
