@@ -130,6 +130,21 @@ The signatures below are inside `Family … WithCode g root` and its submodules;
 
 [Examples.agda](src/HQC/Examples.agda) and [InterpolationExamples.agda](src/HQC/InterpolationExamples.agda) evaluate encoding, decoding and PKE on small inputs by `refl`.
 
+## Fixed-weight sampling
+
+[Sampler.agda](src/HQC/Sampler.agda) instantiates agda-probability's sampler theorems with 32-bit words. Encryption samples $r_1,r_2,e$ with `SampleFixedWeightVect`: it reads $w$ words, takes $c_i=\lfloor \mathrm{word}_i\,(n-i)/2^{32}\rfloor$, and runs Floyd's algorithm in the array form of `vect_generate_random_support2`.
+
+The chain of proofs:
+- `Probability.FloydSupport.support-floyd`: the array form computes Floyd's algorithm.
+- `Probability.Floyd.floyd-count`: with uniform choices, every $w$-subset is equally likely.
+- `Probability.FloydLemire.sample-upper` and `sample-lower`: with Lemire's reduction, the number of word sequences producing a $w$-subset $S$ is between $\prod_M\lfloor 2^{32}/M\rfloor\cdot w!$ and $\prod_M(\lfloor 2^{32}/M\rfloor+1)\cdot w!$, for $M=n-w+1,\dots,n$.
+
+So $\tau_{\min}\le\Pr[S]\big/\binom nw^{-1}\le\tau_{\max}$ with
+$$\tau_{\max}=\prod_M\frac{(\lfloor 2^{32}/M\rfloor+1)M}{2^{32}},\qquad\tau_{\min}=\prod_M\frac{\lfloor 2^{32}/M\rfloor M}{2^{32}}.$$
+`hqc1-ωr`, `hqc3-ωr` and `hqc5-ωr` decide $\tau_{\max}\le1.00016,\,1.00048,\,1.00102$ and $\tau_{\min}\ge0.99984,\,0.99952,\,0.99900$ for $w=\omega_r=\omega_e$. These agree with the specification's Table 17.
+
+By `Probability.Order.Properties.dominated-⊗` and `dominated-bind`, any probability computed from $(r_2,e,r_1)$, such as decryption failure, is at most $\tau_{\max}^3$ times its value under uniform fixed-weight sampling. Key generation uses the rejection sampler `SampleFixedWeightVect$`, which needs no factor. The 32-bit words are assumed uniform and independent; producing them is the XOF's job.
+
 ## Distribution of error coordinates
 
 [ErrorCoordinates.agda](src/HQC/ErrorCoordinates.agda) gives the exact law of one coordinate of a sparse cyclic product. With $\sigma_i(j)=i-j$:
