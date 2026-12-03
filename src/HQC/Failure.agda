@@ -7,9 +7,12 @@ module HQC.Failure where
 
 open import Data.Bool.Base using (Bool; true; false; not)
 open import Data.Fin.Base as F using (Fin)
-open import Data.Nat.Base using (ℕ; _≤_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym)
-open import Probability.Counting using (Pr; Pr-mono; nonneg)
+open import Data.Nat.Base using (ℕ; _≤_; _+_; zero)
+open import Data.Vec.Base using (Vec; []; _∷_; head; tail; lookup)
+open import Data.Bool.Base using (if_then_else_)
+open import Relation.Binary.Definitions using (DecidableEquality)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym)
+open import Probability.Counting using (Pr; Pr-mono; nonneg; E; markov; indicator; sum; E-+; E-cong; E-scale)
 
 mass : ∀ {n} → (Fin n → ℕ) → (Fin n → Bool) → ℕ
 mass = Pr
@@ -29,3 +32,71 @@ failure-bound : ∀ {M : Set} {n} (equal : M → M → Bool) (same : ∀ m → e
   mass w (λ i → not (equal (got i) (sent i))) ≤ mass w bad
 failure-bound equal same sent got w bad recovers = mass-mono w _ bad λ i good →
   cong not (trans (cong (λ m → equal m (sent i)) (recovers i good)) (same (sent i)))
+
+------------------------------------------------------------------------
+-- Composition through a threshold decoder, without independence.
+
+open import Data.Nat.Base using (suc; _*_; z≤n)
+import Data.Nat.Properties as N
+open import Relation.Nullary.Decidable using (Dec; does; yes; no)
+open import Relation.Nullary.Negation using (¬_)
+
+-- Markov: (t + 1)·Pr[X > t] ≤ E[X] for any count X.
+threshold-bound : ∀ {z} (w : Fin z → ℕ) (X : Fin z → ℕ) t →
+  suc t * mass w (λ i → not (does (X i N.≤? t))) ≤ E w X
+threshold-bound w X t = markov X _ (suc t) (nonneg w) (λ _ → z≤n) above
+  where
+  refute : ∀ {P : Set} (d : Dec P) → not (does d) ≡ true → ¬ P
+  refute (no ¬p) _ = ¬p
+  above : ∀ i → not (does (X i N.≤? t)) ≡ true → suc t ≤ X i
+  above i e = N.≰⇒> (refute (X i N.≤? t) e)
+
+module Symbols {A : Set} (_≟_ : DecidableEquality A) where
+  open import Coding.HammingDistance _≟_ using (miss; distance)
+
+  wrong : A → A → Bool
+  wrong x y = not (does (x ≟ y))
+
+  -- Expected Hamming distance is the sum of per-symbol error masses.
+  expected-distance : ∀ {z n} (w : Fin z → ℕ) (u v : Fin z → Vec A n) →
+    E w (λ i → distance (u i) (v i)) ≡ sum {n} (λ j → mass w (λ i → wrong (lookup (u i) j) (lookup (v i) j)))
+  expected-distance {n = zero} w u v = trans (E-cong {w = w} {v = w} {f = λ i → distance (u i) (v i)} {g = λ _ → 0 * 0} (λ _ → refl) (λ i → empty (u i) (v i))) (E-scale w 0 (λ _ → 0))
+    where
+    empty : (x y : Vec A 0) → distance x y ≡ 0
+    empty [] [] = refl
+  expected-distance {n = suc n} w u v =
+    trans (E-cong {w = w} {v = w} {f = λ i → distance (u i) (v i)} (λ _ → refl) (λ i → split (u i) (v i)))
+      (trans (E-+ w (λ i → miss (head (u i)) (head (v i))) (λ i → distance (tail (u i)) (tail (v i)))) (cong₂ _+_ (E-cong {w = w} {v = w} (λ _ → refl) (λ i → indicator-miss (u i) (v i)))
+        (trans (expected-distance w (λ i → tail (u i)) (λ i → tail (v i)))
+          (sum-cong (λ j → E-cong {w = w} {v = w} (λ _ → refl) (λ i → cong indicator
+            (cong₂ wrong (lookup-tail (u i) j) (lookup-tail (v i) j))))))))
+    where
+    split : (x y : Vec A (suc n)) → distance x y ≡ miss (head x) (head y) + distance (tail x) (tail y)
+    split (a ∷ x) (b ∷ y) = refl
+    indicator-miss : (x y : Vec A (suc n)) → miss (head x) (head y) ≡ indicator (wrong (lookup x F.zero) (lookup y F.zero))
+    indicator-miss (a ∷ x) (b ∷ y) with a ≟ b
+    ... | yes _ = refl
+    ... | no _ = refl
+    lookup-tail : (x : Vec A (suc n)) (j : Fin n) → lookup (tail x) j ≡ lookup x (F.suc j)
+    lookup-tail (a ∷ x) j = refl
+    sum-cong : ∀ {m} {f g : Fin m → ℕ} → (∀ j → f j ≡ g j) → sum f ≡ sum g
+    sum-cong {zero} e = refl
+    sum-cong {suc m} e = cong₂ _+_ (e F.zero) (sum-cong (λ j → e (F.suc j)))
+
+  -- If a decoder recovers whenever at most t symbols are wrong, then
+  -- (t + 1)·Pr[failure] ≤ Σⱼ Pr[symbol j wrong].
+  decoder-markov : ∀ {M : Set} {z n} (equal : M → M → Bool) (same : ∀ m → equal m m ≡ true)
+    (sent got : Fin z → M) (w : Fin z → ℕ) (received codeword : Fin z → Vec A n) t →
+    (∀ i → distance (received i) (codeword i) ≤ t → got i ≡ sent i) →
+    suc t * mass w (λ i → not (equal (got i) (sent i)))
+      ≤ sum {n} (λ j → mass w (λ i → wrong (lookup (received i) j) (lookup (codeword i) j)))
+  decoder-markov equal same sent got w received codeword t recovers =
+    N.≤-trans (N.*-monoʳ-≤ (suc t) (failure-bound equal same sent got w _ inside))
+      (N.≤-trans (threshold-bound w X t) (N.≤-reflexive (expected-distance w received codeword)))
+    where
+    X = λ i → distance (received i) (codeword i)
+    inside : ∀ i → not (does (X i N.≤? t)) ≡ false → got i ≡ sent i
+    inside i e = recovers i (holds (X i N.≤? t) e)
+      where
+      holds : ∀ {P : Set} (d : Dec P) → not (does d) ≡ false → P
+      holds (yes p) _ = p

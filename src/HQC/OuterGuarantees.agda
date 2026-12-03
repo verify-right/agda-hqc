@@ -16,7 +16,8 @@ import HQC.ReedMuller as RM
 import HQC.SaltedKEM as KEM
 import Data.Fin.Properties as FP
 import Data.Bool.Properties as B
-open import HQC.Failure using (mass; failure-bound)
+open import HQC.Failure using (mass; failure-bound; module Symbols)
+open import Probability.Counting using (sum)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n; s≤s)
 import Data.Nat.Properties as N
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
@@ -132,6 +133,19 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
           key-failure-mass : mass weight key-failed ≤ mass weight outside-radius
           key-failure-mass = failure-bound equal (λ a → dec-true (equal? a a) refl) sent got weight outside-radius
             (λ i good → honest-seeded (seed i) (message i) (salt i) (holds (wrong i N.≤? t) good))
+
+          -- (t + 1)·Pr[key ≠ sent] ≤ Σⱼ Pr[RS symbol j wrong], with no
+          -- independence assumption among symbols.
+          received : Fin z → Vec Byte n
+          received i = let pk = publicKey (seed i)
+                           pub , x , y , σ = expand (seed i)
+                           r₁ , r₂ , e = masks (proj₂ (derive (hash pk) (message i) (salt i)))
+                       in inner (encode (message i) P.⊕ᵢ P.noise x y r₁ r₂ e)
+
+          key-failure-symbols : suc t * mass weight key-failed
+            ≤ sum (λ j → mass weight (λ i → Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j)))
+          key-failure-symbols = Symbols.decoder-markov _≟_ equal (λ a → dec-true (equal? a a) refl) sent got weight
+            received (λ i → RS.encode g (message i)) t (λ i ok → honest-seeded (seed i) (message i) (salt i) ok)
 
       module Trials {z : ℕ} (weight : Fin z → ℕ)
         (h x y : Fin z → Coding.Binary.Word (suc predN)) (m : Fin z → Vec Byte k)
