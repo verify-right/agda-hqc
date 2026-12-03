@@ -130,6 +130,20 @@ The signatures below are inside `Family … WithCode g root` and its submodules;
 
 [Examples.agda](src/HQC/Examples.agda) and [InterpolationExamples.agda](src/HQC/InterpolationExamples.agda) evaluate encoding, decoding and PKE on small inputs by `refl`.
 
+## Distribution of error coordinates
+
+[ErrorCoordinates.agda](src/HQC/ErrorCoordinates.agda) gives the exact law of one coordinate of a sparse cyclic product. With $\sigma_i(j)=i-j$:
+- `coordinate`: $(x\cdot r)_i=\bigoplus_j x_j\wedge r_{i-j}$ is the parity of $\lvert(x\circ\sigma_i)\wedge r\rvert$;
+- `reflect`: $\sigma_i$ is a permutation, so $\lvert x\circ\sigma_i\rvert=\lvert x\rvert$.
+
+`coordinate-count` uses agda-math's hypergeometric parity count `odd-overlap` to count, for any fixed $x$, the weight-$b$ vectors $r$ with $(x\cdot r)_i=1$:
+$$\sum_{j\le b,\ j\text{ odd}}\binom{\lvert x\rvert}{j}\binom{n-\lvert x\rvert}{b-j}.$$
+The count is the same for every $i$. Divided by $\binom nb$, it is $\Pr[(x\cdot r)_i=1]$ for $r$ uniform among weight-$b$ vectors. This is the coordinate law used in the HQC decryption-failure analysis (ePrint [2026/795](https://eprint.iacr.org/2026/795)).
+
+The theorem describes one coordinate only. Different coordinates of $x\cdot r$ are dependent, and nothing here assumes otherwise. [ErrorCoordinateExamples.agda](src/HQC/ErrorCoordinateExamples.agda) checks the count against all $2^7$ vectors by `refl`.
+
+[Failure.agda](src/HQC/Failure.agda) defines failure mass as the weighted event count `Pr` of agda-math's `Probability.Counting`.
+
 ## Verification
 
 ```sh
