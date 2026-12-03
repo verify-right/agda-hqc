@@ -146,6 +146,8 @@ The theorem describes one coordinate only. Different coordinates of $x\cdot r$ a
 
 This bound gives nothing for the actual parameter sets. For HQC-1/3/5 the expected number of bit errors in an RM block (about 130, 232 and 238) already exceeds the unique-decoding radius of the duplicated RM code (96, 160 and 160). A useful bound needs the maximum-likelihood RM decoder and the joint distribution of errors within a block.
 
+[Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
+
 ## Verification
 
 ```sh
