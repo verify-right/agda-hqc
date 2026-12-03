@@ -101,6 +101,7 @@ HQC's inner code is the first-order Reed–Muller code RM(1,7), with each codewo
 | `nearest : ∀ {d r} (w : Block d r) m → distance w (decode w) ≤ distance w m` | The decoder, with the reference's peak and tie order, returns a nearest codeword. |
 | [`separation : ∀ {d r} (w : Block d r) a b → a ≢ b → gap d r ≤ distance w a + distance w b`](src/HQC/Radius.agda) | Two distinct codewords cannot both be close to $w$; `gap d r` is the minimum distance: $2^{d-1}r$ for $d\ge 1$, and $r$ for the repetition code $d=0$. |
 | [`correct : ∀ {d r} (w : Block d r) m → distance w m + distance w m < gap d r → decode w ≡ m`](src/HQC/Radius.agda) | The decoder corrects fewer than half the minimum distance. |
+| [`translate`, `weight`](src/HQC/ReedMullerWeights.agda) | The distance between codewords $m_0,m_1$ is the weight of $m_0\oplus m_1$, and the weight of the codeword with slope $s$ and constant $c$ is $2^{d-1}r$ if $s\ne0$, $2^dr$ if $s=0,c=1$, and $0$ otherwise. For HQC ($d=7$, $r=3$ or $5$) every non-constant codeword has weight $64r$ (MacWilliams–Sloane, ch. 13, §3). |
 | [`walsh-butterfly`](src/HQC/Walsh.agda) | On signed scores, one stage of the cost recursion is the radix-2 butterfly with twiddle factor 1, i.e. one step of the [Walsh–Hadamard transform](https://en.wikipedia.org/wiki/Hadamard_transform). |
 
 See: MacWilliams and Sloane, *The Theory of Error-Correcting Codes*, ch. 13–14 (first-order Reed–Muller codes and their Hadamard-transform decoding).
