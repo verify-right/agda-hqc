@@ -136,13 +136,13 @@ The signatures below are inside `Family … WithCode g root` and its submodules;
 - `coordinate`: $(x\cdot r)_i=\bigoplus_j x_j\wedge r_{i-j}$ is the parity of $\lvert(x\circ\sigma_i)\wedge r\rvert$;
 - `reflect`: $\sigma_i$ is a permutation, so $\lvert x\circ\sigma_i\rvert=\lvert x\rvert$.
 
-`coordinate-count` uses agda-math's hypergeometric parity count `odd-overlap` to count, for any fixed $x$, the weight-$b$ vectors $r$ with $(x\cdot r)_i=1$:
+`coordinate-count` uses agda-probability's hypergeometric parity count `odd-overlap` to count, for any fixed $x$, the weight-$b$ vectors $r$ with $(x\cdot r)_i=1$:
 $$\sum_{j\le b,\ j\text{ odd}}\binom{\lvert x\rvert}{j}\binom{n-\lvert x\rvert}{b-j}.$$
 The count is the same for every $i$. Divided by $\binom nb$, it is $\Pr[(x\cdot r)_i=1]$ for $r$ uniform among weight-$b$ vectors. This is the coordinate law used in the HQC decryption-failure analysis (ePrint [2026/795](https://eprint.iacr.org/2026/795)).
 
 The theorem describes one coordinate only. Different coordinates of $x\cdot r$ are dependent, and nothing here assumes otherwise. [ErrorCoordinateExamples.agda](src/HQC/ErrorCoordinateExamples.agda) checks the count against all $2^7$ vectors by `refl`.
 
-[Failure.agda](src/HQC/Failure.agda) defines failure mass as the weighted event count `Pr` of agda-math's `Probability.Counting`. `decoder-markov` composes a threshold decoder with per-symbol errors: if the decoder recovers whenever at most $t$ symbols are wrong, then $(t+1)\Pr[\text{failure}]\le\sum_j\Pr[\text{symbol } j\text{ wrong}]$. The proof is Markov's inequality on the Hamming distance plus linearity of expectation, so it needs no independence between symbols. `key-failure-symbols` in [OuterGuarantees.agda](src/HQC/OuterGuarantees.agda) applies it to the KEM key with the RS radius $t$.
+[Failure.agda](src/HQC/Failure.agda) defines failure mass as the weighted event count `Pr` of agda-probability's `Probability.Counting`. `decoder-markov` composes a threshold decoder with per-symbol errors: if the decoder recovers whenever at most $t$ symbols are wrong, then $(t+1)\Pr[\text{failure}]\le\sum_j\Pr[\text{symbol } j\text{ wrong}]$. The proof is Markov's inequality on the Hamming distance plus linearity of expectation, so it needs no independence between symbols. `key-failure-symbols` in [OuterGuarantees.agda](src/HQC/OuterGuarantees.agda) applies it to the KEM key with the RS radius $t$.
 
 This bound gives nothing for the actual parameter sets. For HQC-1/3/5 the expected number of bit errors in an RM block (about 130, 232 and 238) already exceeds the unique-decoding radius of the duplicated RM code (96, 160 and 160). A useful bound needs the maximum-likelihood RM decoder and the joint distribution of errors within a block.
 

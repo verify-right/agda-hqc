@@ -2,7 +2,7 @@
 -- Weighted failure mass over finitely many outcomes with natural-number
 -- weights, with arbitrary dependence among the sampled inputs. A positive
 -- total mass permits division on both sides. The mass of an event is the
--- weight Pr of agda-math's Probability.Counting.
+-- weight Pr of agda-probability's Probability.Counting.
 module HQC.Failure where
 
 open import Data.Bool.Base using (Bool; true; false; not)
