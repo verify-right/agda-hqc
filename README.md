@@ -173,6 +173,15 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
 
+## Weight-two products
+
+[WeightTwoProducts.agda](src/HQC/WeightTwoProducts.agda) studies $x\cdot r$ for $x=X^a+X^b$ (`pair a b`) in $\mathbb F_2[X]/(X^n-1)$.
+- `pair-product`: $(x\cdot r)_i=r_{i-a}\oplus r_{i-b}$.
+- `kernel-periodic`, `periodic-kernel`: $x\cdot r=0$ if and only if $r$ is invariant under rotation by $d=a-b$.
+- `product-nonzero`, `product-weight`: if $d$ generates $\mathbb Z/n\mathbb Z$ and $0<\lvert r\rvert<n$, then $\lvert x\cdot r\rvert>0$. An invariant word is constant (`constant`), so its weight is $0$ or $n$ (`weight-constant`).
+
+[WeightTwoPrime.agda](src/HQC/WeightTwoPrime.agda) shows that every nonzero residue generates $\mathbb Z/p\mathbb Z$ for prime $p$ (`generates`, via agda-number-theory's `Prime.Field.nonzero-inverse`). So `prime-product-weight`: at prime length, $\lvert(X^a+X^b)\cdot r\rvert>0$ whenever $a\ne b$ and $0<\lvert r\rvert<p$.
+
 ## Verification
 
 ```sh
