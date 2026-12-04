@@ -183,6 +183,10 @@ At $k=t+1$, if the blocks failed independently with probability $p$, the right s
 $$256^{\,n-k}\sum_m\prod_{i\in S}[\mathrm{fails}(e,i,\mathrm{RS}(m)_i)]=\prod_{i\in S}\#\{u:\mathrm{fails}(e,i,u)\}\cdot256^{\,n-|S|},$$
 that is, $\Pr_m[\text{all blocks in }S\text{ fail}]=\prod_{i\in S}F_i(e)$ with $F_i(e)=\#\{u:\mathrm{fails}(e,i,u)\}/256$. Given the noise, failures of at most $k$ blocks are independent, and `TieFairness` gives $F_i(e)\in\{0,\tfrac12\}$ for a unique nearest codeword or a two-way tie. The message must be uniform and independent of the noise. That holds for the PKE with fresh coins, and for the KEM when its hash is modelled as a random function.
 
+[MessageFailure.agda](src/HQC/MessageFailure.agda) composes this with the factorial Markov bound. Trials $i$ carry weights $w_i$ and noise words $e_i$, and the message is uniform and independent of the trial. Let $\#F_j(e)=\#\{u:\mathrm{fails}(e,j,u)\}$ and $\mathrm{joint}(S,i)=\prod_{j\in S}\#F_j(e_i)$. For $k'\le k$, if $E_w[\mathrm{joint}(S)]\le Q$ for every set $S$ of $k'$ RS positions, then `decryption-failure` proves
+$$\binom{t+1}{k'}\sum_iw_i\,\#\{m:\text{decryption fails under }e_i\}\le\binom{n}{k'}\,256^{\,k-k'}\,Q.$$
+Dividing by $256^k\sum_iw_i$: $\binom{t+1}{k'}\Pr[\text{fail}]\le\binom n{k'}\max_{|S|=k'}E\bigl[\prod_{j\in S}F_j(e)\bigr]$ with $F_j=\#F_j/256$. `failures` identifies the left-hand mass as $\sum_iw_i\#\{m:\text{fail}\}$. No independence among noise coordinates is assumed: the hypothesis concerns the noise distribution only.
+
 [Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
 
 ## Weight-two products
