@@ -22,7 +22,7 @@ import Probability.Counting as Count
 open import Probability.Counting using (sum)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n; s≤s)
 import Data.Nat.Properties as N
-open import HQC.Failure using (module FB)
+open import HQC.Failure using (module FB; ofℕ-count)
 import Probability.FactorialMoments N.+-*-commutativeSemiring as FM
 open import Probability.FixedWeight using (choose)
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
@@ -196,6 +196,15 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
             (Symbols.decoder-factorial _≟_ equal (λ a → dec-true (equal? a a) refl) sent got weight
               received (λ i → RS.encode g (message i)) t (λ i ok → honest-seeded (seed i) (message i) (salt i) ok) k)
             (FB.conjunction-sum-mono (Count.nonneg weight) k (λ j i → contrapositive (symbol-block-point j i)) (λ _ e → e))
+
+          -- Conditional DFR: if every set S of k RM blocks has
+          -- Pr[every block in S decodes wrongly] ≤ q, then
+          --   C(t + 1, k)·Pr[key ≠ sent] ≤ C(n, k)·q.
+          key-failure-uniform : ∀ k q → (∀ s → FM.count s ≡ k → mass weight (FM.conj block-wrong s) ≤ q) →
+            choose (suc t) k * mass weight key-failed ≤ choose n k * q
+          key-failure-uniform k q h = N.≤-trans (key-failure-joint k)
+            (Relation.Binary.PropositionalEquality.subst (λ c → FM.conjunction-sum weight k block-wrong (λ _ → true) ≤ c * q)
+              (ofℕ-count (choose n k)) (FB.conjunction-sum-bound weight k block-wrong (λ _ → true) q h))
 
           key-failure-blocks : suc t * mass weight key-failed
             ≤ sum (λ j → sum (λ a → mass weight (ML.S.competes (λ i → intended i j)
