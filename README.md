@@ -145,7 +145,7 @@ So $\tau_{\min}\le\Pr[S]\big/\binom nw^{-1}\le\tau_{\max}$ with
 $$\tau_{\max}=\prod_M\frac{(\lfloor 2^{32}/M\rfloor+1)M}{2^{32}},\qquad\tau_{\min}=\prod_M\frac{\lfloor 2^{32}/M\rfloor M}{2^{32}}.$$
 `hqc1-ωr`, `hqc3-ωr` and `hqc5-ωr` decide $\tau_{\max}\le1.00016,\,1.00048,\,1.00102$ and $\tau_{\min}\ge0.99984,\,0.99952,\,0.99900$ for $w=\omega_r=\omega_e$. These agree with the specification's Table 17.
 
-By `Probability.Order.Properties.dominated-⊗` and `dominated-bind`, any probability computed from $(r_2,e,r_1)$, such as decryption failure, is at most $\tau_{\max}^3$ times its value under uniform fixed-weight sampling. Key generation uses the rejection sampler `SampleFixedWeightVect$`, which needs no factor. The 32-bit words are assumed uniform and independent; producing them is the XOF's job.
+[EncryptionSampler.agda](src/HQC/EncryptionSampler.agda) proves this for the three encryption samples as one theorem (`encryption-transfer`, via agda-probability `SamplerTransfer.FloydTriple`). For any event $E$ on triples of words, $(10^5\binom nw)^3\cdot\#\{\text{seed triples in }E\}\le(aN^w)^3\cdot\#\{\text{weight-}w\text{ triples in }E\}$, that is, $\Pr_{\text{sampler}}[E]\le(a/10^5)^3\Pr_{\text{uniform}}[E]$. `hqc1`, `hqc3` and `hqc5` instantiate it with the certificates above. Key generation uses the rejection sampler `SampleFixedWeightVect$`, which needs no factor. The 32-bit words are assumed uniform and independent; producing them is the XOF's job.
 
 ## Distribution of error coordinates
 
