@@ -177,6 +177,8 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [Model2.agda](src/HQC/Model2.agda) defines Model 2 of Bitzer et al., [ePrint 2025/2259](https://eprint.iacr.org/2025/2259) (EUROCRYPT 2026), §3.1, by enumeration. It is the model, not the law of actual cyclic products.
 
+[Model2Weights.agda](src/HQC/Model2Weights.agda) proves `weight-law`, the counting identity behind Eq. (5) of the paper and Eq. (8) of the [HQC specification v5.1](https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf). Let $H(z)=\sum_j h(j)z^j$ have even and odd parts $E$ and $O$. Then the total mass of coordinate vectors with sum $s$ and exactly $m$ odd coordinates is $[z^su^m](E(z)+uO(z))^n$. It is `Coding.BlockFailure.block-shells` with each coordinate a block of values and odd values counted as failures. The binomial theorem then gives $\binom nm[z^s]E^{n-m}O^m$; that step is not formalized. [Model2WeightExamples.agda](src/HQC/Model2WeightExamples.agda) checks the identity against the enumeration in `Model2` at $n=5$, $|x|=|r|=2$.
+
 [CompressionCounterexamples.agda](src/HQC/CompressionCounterexamples.agda) gives exact small counterexamples to three statements of that paper. The decoders are translation invariant, as in the paper's §2. `transversal` and `nearest` check, over all words, that each is a nearest-codeword decoder. All codes are duplicated first-order Reed–Muller codes.
 
 | Statement | Counterexample | Agda |
