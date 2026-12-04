@@ -95,19 +95,19 @@ pair x b i j = trans (count-cong (λ r → cong ((weight r ≡ᵇ b) ∧_)
     (trans (cong₂ _xor_ (coordinate x r i) (coordinate x r j)) (odd-common-xor (row x i) (row x j) r))) (vectors n))
   (trans (odd-overlap′ (λ k → row x i k xor row x j k) b) (cong (λ m → odd-count n m b) (row-changes x i j)))
 
+-- j ↦ j − i.
+translate : Fin n → P.Permutation n n
+translate i = P.permutation (λ j → neg i ⊕ j) (λ d → i ⊕ d) (λ d → there i d) (λ j → back′ i j)
+  where
+  there : ∀ i d → neg i ⊕ (i ⊕ d) ≡ d
+  there i d = trans (sym (assoc (neg i) i d)) (trans (cong (_⊕ d) (inverseˡ i)) (identityˡ d))
+  back′ : ∀ i j → i ⊕ (neg i ⊕ j) ≡ j
+  back′ i j = trans (sym (assoc i (neg i) j)) (trans (cong (_⊕ j) (inverseʳ i)) (identityˡ j))
+
+reindex : ∀ (g : Fin n → ℕ) i → sum (λ j → g (neg i ⊕ j)) ≡ sum g
+reindex g i = sym (Σ.sum-permute g (translate i))
+
 private
-  -- j ↦ j − i.
-  translate : Fin n → P.Permutation n n
-  translate i = P.permutation (λ j → neg i ⊕ j) (λ d → i ⊕ d) (λ d → there i d) (λ j → back′ i j)
-    where
-    there : ∀ i d → neg i ⊕ (i ⊕ d) ≡ d
-    there i d = trans (sym (assoc (neg i) i d)) (trans (cong (_⊕ d) (inverseˡ i)) (identityˡ d))
-    back′ : ∀ i j → i ⊕ (neg i ⊕ j) ≡ j
-    back′ i j = trans (sym (assoc i (neg i) j)) (trans (cong (_⊕ j) (inverseʳ i)) (identityˡ j))
-
-  reindex : ∀ (g : Fin n → ℕ) i → sum (λ j → g (neg i ⊕ j)) ≡ sum g
-  reindex g i = sym (Σ.sum-permute g (translate i))
-
   -- Σ_i Σ_j f i j distributes over +, and constants factor out.
   double-+ : ∀ (f g : Fin n → Fin n → ℕ) → sum (λ i → sum (λ j → f i j + g i j)) ≡ sum (λ i → sum (f i)) + sum (λ i → sum (g i))
   double-+ f g = trans (Σ.sum-cong-≗ (λ i → Σ.∑-distrib-+ (f i) (g i))) (Σ.∑-distrib-+ (λ i → sum (f i)) (λ i → sum (g i)))

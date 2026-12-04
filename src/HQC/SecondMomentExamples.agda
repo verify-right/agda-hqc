@@ -35,6 +35,10 @@ oddC n m b = upto (λ j → if odd j then (m C j) * ((n ∸ m) C (b ∸ j)) else
 runC : ℕ → ℕ → ℕ → ℕ → ℕ
 runC n w r β = (n * ((w C β) * (r C β))) / suc β
 
+-- The run-count term N(w + 1, β + 1)·H(2(β + 1)).
+runC′ : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+runC′ n w r b β = oddC n (2 * suc β) b * runC n w r β
+
 private
   -- Σ_{j ≤ w + m} g j = Σ_{j ≤ w} g j when g vanishes above w.
   truncate : ∀ (g : ℕ → ℕ) w m → (∀ j → w < j → g j ≡ 0) → upto g (w + m) ≡ upto g w
@@ -62,6 +66,18 @@ module Instance (k w r b : ℕ) (prime : Prime (modulus k)) (e : k ≡ w + r) wh
   n = suc (suc k)
   a = suc w
 
+  -- Σ_{|x|=a} H(2·runs(x)) by _C_, summed over β ≤ w only: C(w, β) = 0 for β > w.
+  run-sum : run-term a b ≡ upto (runC′ n w r b) w
+  run-sum = trans (by-runs w r b e) (trans (upto-cong (λ β → cong₂ _*_ (odd-count≡ n (2 * suc β) b)
+    (cong (λ c → c / suc β) (cong (n *_) (cong₂ _*_ (choose≡C w β) (choose≡C r β))))) (suc k))
+    (trans (cong (upto (runC′ n w r b)) (trans (cong suc e) (sym (NP.+-suc w r)))) (truncate (runC′ n w r b) w (suc r) vanish)))
+    where
+    -- C(w, β) = 0 for β > w.
+    vanish : ∀ β → w < β → runC′ n w r b β ≡ 0
+    vanish β w<β = trans (cong (λ c → oddC n (2 * suc β) b * ((n * (c * (r C β))) / suc β)) (k>n⇒nCk≡0 w<β))
+      (trans (cong (λ c → oddC n (2 * suc β) b * (c / suc β)) (NP.*-zeroʳ n))
+        (trans (cong (oddC n (2 * suc β) b *_) (D.0/n≡0 (suc β))) (NP.*-zeroʳ (oddC n (2 * suc β) b))))
+
   -- S₁ and S₂ are abstract: unfolding them outside this block would let
   -- the type checker try to evaluate sums over all 2ⁿ words.
   abstract
@@ -72,23 +88,10 @@ module Instance (k w r b : ℕ) (prime : Prime (modulus k)) (e : k ≡ w + r) wh
     first : S₁ ≡ n * oddC n a b * (n C a)
     first = trans (averaged-first a b) (cong₂ (λ h c → n * h * c) (odd-count≡ n a b) (choose≡C n a))
 
-    second : 2 * S₂ ≡ 2 * (n * (n * oddC n a b)) * (n C a) ∸ n * (suc k * upto (λ β → oddC n (2 * suc β) b * runC n w r β) w)
+    second : 2 * S₂ ≡ 2 * (n * (n * oddC n a b)) * (n C a) ∸ n * (suc k * upto (runC′ n w r b) w)
     second = trans (sym (NP.m+n∸n≡m (2 * S₂) (n * (suc k * run-term a b))))
       (cong₂ _∸_ (trans (prime-moment a b) (cong₂ (λ h c → 2 * (n * (n * h)) * c) (odd-count≡ n a b) (choose≡C n a)))
                  (cong (λ t → n * (suc k * t)) run-sum))
-      where
-      g : ℕ → ℕ
-      g β = oddC n (2 * suc β) b * runC n w r β
-      run-sum : run-term a b ≡ upto g w
-      run-sum = trans (by-runs w r b e) (trans (upto-cong (λ β → cong₂ _*_ (odd-count≡ n (2 * suc β) b)
-        (cong (λ c → c / suc β) (cong (n *_) (cong₂ _*_ (choose≡C w β) (choose≡C r β))))) (suc k))
-        (trans (cong (upto g) (trans (cong suc e) (sym (NP.+-suc w r)))) (truncate g w (suc r) vanish)))
-        where
-        -- C(w, β) = 0 for β > w.
-        vanish : ∀ β → w < β → g β ≡ 0
-        vanish β w<β = trans (cong (λ c → oddC n (2 * suc β) b * ((n * (c * (r C β))) / suc β)) (k>n⇒nCk≡0 w<β))
-          (trans (cong (λ c → oddC n (2 * suc β) b * (c / suc β)) (NP.*-zeroʳ n))
-            (trans (cong (oddC n (2 * suc β) b *_) (D.0/n≡0 (suc β))) (NP.*-zeroʳ (oddC n (2 * suc β) b))))
 
 
 -- HQC-1: n = 17669, |x| = 67, |r| = 76. E|x·r| = 3893.3297, Var|x·r| = 1403.2861.
