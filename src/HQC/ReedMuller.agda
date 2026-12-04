@@ -126,3 +126,45 @@ nearest w m = subst₂≤ (spectrum-distance w (decode w)) (spectrum-distance w 
   where
   subst₂≤ : ∀ {a b c d} → a ≡ b → c ≡ d → a ≤ c → b ≤ d
   subst₂≤ refl refl p = p
+
+------------------------------------------------------------------------
+-- The tie rule: `decode` returns the least nearest symbol in the
+-- lexicographic order on (slope bits, constant), false before true.
+
+before : ∀ {d} → Symbol d → Symbol d → Bool
+before ([] , false) ([] , c) = c
+before ([] , true) ([] , c) = false
+before (false ∷ s , b) (false ∷ u , c) = before (s , b) (u , c)
+before (false ∷ s , b) (true ∷ u , c) = true
+before (true ∷ s , b) (false ∷ u , c) = false
+before (true ∷ s , b) (true ∷ u , c) = before (s , b) (u , c)
+
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Empty using (⊥-elim)
+open import Relation.Binary.PropositionalEquality using (cong)
+
+private
+  least : ∀ {d} (t : Cube Costs d) m → score t m ≡ score t (proj₁ (minimum t)) →
+    m ≡ proj₁ (minimum t) ⊎ before (proj₁ (minimum t)) m ≡ true
+  least (leaf a) m eq with le? (cost a false) (cost a true)
+  least (leaf a) ([] , false) eq | yes le = inj₁ refl
+  least (leaf a) ([] , true) eq | yes le = inj₂ refl
+  least (leaf a) ([] , false) eq | no gt = ⊥-elim (gt (subst (_≤ cost a true) (sym eq) N.≤-refl))
+  least (leaf a) ([] , true) eq | no gt = inj₁ refl
+  least (fork l r) m eq with minimum l | least l | minimum r | least r
+  ... | (s , b) , left | ihl | (t , c) , right | ihr with le? (score l (s , b)) (score r (t , c))
+  least (fork l r) (false ∷ u , a) eq | (s , b) , left | ihl | (t , c) , right | ihr | yes le with ihl (u , a) eq
+  ... | inj₁ refl = inj₁ refl
+  ... | inj₂ lt = inj₂ lt
+  least (fork l r) (true ∷ u , a) eq | (s , b) , left | ihl | (t , c) , right | ihr | yes le = inj₂ refl
+  least (fork l r) (false ∷ u , a) eq | (s , b) , left | ihl | (t , c) , right | ihr | no gt =
+    ⊥-elim (gt (subst (score l (s , b) ≤_) eq (left (u , a))))
+  least (fork l r) (true ∷ u , a) eq | (s , b) , left | ihl | (t , c) , right | ihr | no gt with ihr (u , a) eq
+  ... | inj₁ refl = inj₁ refl
+  ... | inj₂ lt = inj₂ lt
+
+-- Every other nearest symbol comes after the decoded one.
+decode-least : ∀ {d r} (w : Block d r) m → distance w m ≡ distance w (decode w) →
+  m ≡ decode w ⊎ before (decode w) m ≡ true
+decode-least w m eq = least (spectrum w) m
+  (trans (spectrum-distance w m) (trans eq (sym (spectrum-distance w (decode w)))))
