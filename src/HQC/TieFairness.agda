@@ -7,6 +7,9 @@
 -- the group 𝔽₂^(d+1) under ⊕, and the code is linear: the distance from
 -- e ⊕ c(x) to c(m) is the distance from e to c(m ⊕ x) (`shift`).
 --
+-- If 0 is the only nearest symbol of an error block e, every sent symbol
+-- is decoded correctly (`unique`).
+--
 -- Let e be an error block whose nearest symbols are exactly 0 and a ≠ 0.
 -- For the sent symbol x, the nearest symbols of e ⊕ c(x) are x and x ⊕ a,
 -- so decoding succeeds iff x comes before x ⊕ a (`correct-iff`). For
@@ -201,6 +204,34 @@ half {suc d} (false ∷ s , b) ne = trans (cong₂ _+_ (half (s , b) ne′) (hal
   where ne′ = λ e → ne (cong (λ p → (false ∷ proj₁ p) , proj₂ p) e)
 
 ------------------------------------------------------------------------
+-- Nearest symbols after a shift.
+
+-- An error block e that is at least as close to c(0) as to every c(m).
+module Nearest {d r} (e : Block d r) (closest : ∀ m → distance e 0ˢ ≤ distance e m) (x : Symbol d) where
+  y = e ⊞ encode r x
+  D = decode y
+
+  at-x : distance y x ≡ distance e 0ˢ
+  at-x = trans (shift e x x) (cong (distance e) (⊕-self x))
+
+  -- D ⊕ x is a nearest symbol of e.
+  at-D : distance e (D ⊕ˢ x) ≡ distance e 0ˢ
+  at-D = N.≤-antisym (subst (_≤ distance e 0ˢ) (shift e x D) (subst (distance y D ≤_) at-x (nearest y x)))
+    (closest (D ⊕ˢ x))
+
+  dist-D : distance y D ≡ distance e 0ˢ
+  dist-D = trans (shift e x D) at-D
+
+  -- D = m ⊕ x for the nearest symbol m = D ⊕ x of e.
+  recover : ∀ {m} → D ⊕ˢ x ≡ m → D ≡ m ⊕ˢ x
+  recover z = trans (sym (⊕-cancel D x)) (cong (_⊕ˢ x) z)
+
+-- If c(0) is the only nearest codeword of e, every sent symbol is decoded correctly.
+unique : ∀ {d r} (e : Block d r) (closest : ∀ m → distance e 0ˢ ≤ distance e m)
+  (only : ∀ m → distance e m ≡ distance e 0ˢ → m ≡ 0ˢ) → ∀ x → decode (e ⊞ encode r x) ≡ x
+unique e closest only x = trans (recover (only _ at-D)) (⊕-zeroˡ x)
+  where open Nearest e closest x
+
 -- Two-way ties.
 
 module TwoWay {d r} (e : Block d r) (a : Symbol d) (a≢0 : a ≢ 0ˢ)
@@ -210,31 +241,19 @@ module TwoWay {d r} (e : Block d r) (a : Symbol d) (a≢0 : a ≢ 0ˢ)
 
   private
     module _ (x : Symbol d) where
-      y = e ⊞ encode r x
-      D = decode y
-
-      at-x : distance y x ≡ distance e 0ˢ
-      at-x = trans (shift e x x) (cong (distance e) (⊕-self x))
+      open Nearest e closest x public
 
       at-xa : distance y (x ⊕ˢ a) ≡ distance e 0ˢ
       at-xa = trans (shift e x (x ⊕ˢ a))
         (trans (cong (distance e) (trans (cong (_⊕ˢ x) (⊕-comm x a)) (⊕-cancel a x))) tie)
-
-      -- d(e, D ⊕ x) is the least distance.
-      at-D : distance e (D ⊕ˢ x) ≡ distance e 0ˢ
-      at-D = N.≤-antisym (subst (_≤ distance e 0ˢ) (shift e x D) (subst (distance y D ≤_) at-x (nearest y x)))
-        (closest (D ⊕ˢ x))
 
       xa≢x : x ⊕ˢ a ≢ x
       xa≢x eq = a≢0 (⊕-fixed x a eq)
 
       cases : D ≡ x ⊎ D ≡ x ⊕ˢ a
       cases with only (D ⊕ˢ x) at-D
-      ... | inj₁ z = inj₁ (trans (sym (⊕-cancel D x)) (trans (cong (_⊕ˢ x) z) (⊕-zeroˡ x)))
-      ... | inj₂ z = inj₂ (trans (sym (⊕-cancel D x)) (trans (cong (_⊕ˢ x) z) (⊕-comm a x)))
-
-      dist-D : distance y D ≡ distance e 0ˢ
-      dist-D = trans (shift e x D) at-D
+      ... | inj₁ z = inj₁ (trans (recover z) (⊕-zeroˡ x))
+      ... | inj₂ z = inj₂ (trans (recover z) (⊕-comm a x))
 
   -- Decoding x ⊕ e succeeds iff x comes before x ⊕ a.
   correct-iff : ∀ x → does (decode (e ⊞ encode r x) ≟ x) ≡ before x (x ⊕ˢ a)
