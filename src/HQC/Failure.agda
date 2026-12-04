@@ -38,6 +38,19 @@ failure-bound equal same sent got w bad recovers = mass-mono w _ bad λ i good �
 
 open import Data.Nat.Base using (suc; _*_; z≤n)
 import Data.Nat.Properties as N
+open import Data.Nat.Base using (_<ᵇ_)
+open import Data.Bool.Base using (T)
+import Relation.Binary.PropositionalEquality as Rel
+open import Probability.FixedWeight using (choose)
+import Probability.FactorialMoments N.+-*-commutativeSemiring as FM
+open import Probability.Counting using (ordered)
+module FB = FM.Bounds ordered
+
+-- Over ℕ, k·1 = k.
+ofℕ-count : ∀ k → FM.ofℕ k ≡ k
+ofℕ-count zero = refl
+ofℕ-count (suc k) = cong suc (ofℕ-count k)
+
 open import Relation.Nullary.Decidable using (Dec; does; yes; no)
 open import Relation.Nullary.Negation using (¬_)
 
@@ -83,6 +96,13 @@ module Symbols {A : Set} (_≟_ : DecidableEquality A) where
     sum-cong {zero} e = refl
     sum-cong {suc m} e = cong₂ _+_ (e F.zero) (sum-cong (λ j → e (F.suc j)))
 
+  -- Hamming distance counts the wrong positions.
+  distance-count : ∀ {n} (u v : Vec A n) → distance u v ≡ FM.count (λ j → wrong (lookup u j) (lookup v j))
+  distance-count [] [] = refl
+  distance-count (a ∷ u) (b ∷ v) with a ≟ b
+  ... | yes _ = distance-count u v
+  ... | no _ = cong suc (distance-count u v)
+
   -- If a decoder recovers whenever at most t symbols are wrong, then
   -- (t + 1)·Pr[failure] ≤ Σⱼ Pr[symbol j wrong].
   decoder-markov : ∀ {M : Set} {z n} (equal : M → M → Bool) (same : ∀ m → equal m m ≡ true)
@@ -100,3 +120,23 @@ module Symbols {A : Set} (_≟_ : DecidableEquality A) where
       where
       holds : ∀ {P : Set} (d : Dec P) → not (does d) ≡ false → P
       holds (yes p) _ = p
+
+  -- If a decoder recovers whenever at most t symbols are wrong, then for
+  -- every k (Markov's inequality for C(#wrong, k)):
+  --   C(t + 1, k)·Pr[failure] ≤ Σ_{|S| = k} Pr[every symbol in S wrong].
+  -- k = 1 is `decoder-markov`. Symbols may depend on each other.
+  decoder-factorial : ∀ {M : Set} {z n} (equal : M → M → Bool) (same : ∀ m → equal m m ≡ true)
+    (sent got : Fin z → M) (w : Fin z → ℕ) (received codeword : Fin z → Vec A n) t →
+    (∀ i → distance (received i) (codeword i) ≤ t → got i ≡ sent i) → ∀ k →
+    choose (suc t) k * mass w (λ i → not (equal (got i) (sent i)))
+      ≤ FM.conjunction-sum w k (λ j i → wrong (lookup (received i) j) (lookup (codeword i) j)) (λ _ → true)
+  decoder-factorial equal same sent got w received codeword t recovers k =
+    N.≤-trans (N.*-monoʳ-≤ (choose (suc t) k) (failure-bound equal same sent got w bad inside))
+      (Rel.subst (λ c → c * mass w bad ≤ FM.conjunction-sum w k W (λ _ → true)) (ofℕ-count (choose (suc t) k))
+        (FB.factorial-markov (nonneg w) W t k))
+    where
+    W = λ j i → wrong (lookup (received i) j) (lookup (codeword i) j)
+    bad = λ i → t <ᵇ FM.count (λ j → W j i)
+    inside : ∀ i → bad i ≡ false → got i ≡ sent i
+    inside i e = recovers i (Rel.subst (_≤ t) (sym (distance-count (received i) (codeword i)))
+      (N.≮⇒≥ (λ lt → Rel.subst T e (N.<⇒<ᵇ lt))))

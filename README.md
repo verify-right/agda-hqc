@@ -173,6 +173,10 @@ where $e$ is the block's error pattern. `key-failure-blocks` in [OuterGuarantees
 $$(t+1)\Pr[\text{key}\ne\text{sent}]\le\sum_j\sum_a\Pr[\text{competitor }a\text{ of block }j\text{ is at least as close}].$$
 No step assumes independent coordinates or a binary symmetric channel. A numerical bound from it still needs an estimate of $\Pr[2\lvert e\wedge c\rvert\ge\lvert c\rvert]$ for the actual error distribution restricted to one block. The specification (§6.1.2) evaluates that term under a binary symmetric channel.
 
+The first moment cannot give a small failure rate: it is at least $\Pr[\text{one block fails}]/(t+1)$. `decoder-factorial` in [Failure.agda](src/HQC/Failure.agda) applies Markov's inequality to $\binom{N}{k}$, where $N$ is the number of wrong symbols. Since $\mathbb E\binom Nk=\sum_{\lvert S\rvert=k}\Pr[\text{all symbols in }S\text{ wrong}]$ (agda-probability `FactorialMoments.factorial-moment`), `key-failure-joint` gives, for every $k$,
+$$\tbinom{t+1}{k}\Pr[\text{key}\ne\text{sent}]\le\sum_{\lvert S\rvert=k}\Pr[\text{every RM block in }S\text{ decodes wrongly}].$$
+At $k=t+1$, if the blocks failed independently with probability $p$, the right side would be $\binom{n_1}{t+1}p^{t+1}$, the leading term of the specification's formula. This bound still assumes no independence. A numerical bound from it needs the joint failure probabilities of $k$ blocks under the actual noise.
+
 [Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
 
 ## Weight-two products

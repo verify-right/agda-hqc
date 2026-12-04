@@ -22,6 +22,9 @@ import Probability.Counting as Count
 open import Probability.Counting using (sum)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n; s≤s)
 import Data.Nat.Properties as N
+open import HQC.Failure using (module FB)
+import Probability.FactorialMoments N.+-*-commutativeSemiring as FM
+open import Probability.FixedWeight using (choose)
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
 import Data.Vec.Properties as VP
 open import Data.Bool.Base using (true; false; not)
@@ -163,13 +166,36 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
           private
             module ML = HQC.MaximumLikelihood.Failure N.+-*-commutativeSemiring Count.ordered d copies
 
-            symbol-block : ∀ j → mass weight (λ i → Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j))
-              ≤ mass weight (λ i → not (does (RM.decode (Codec.block (received-word i) j) HQC.MaximumLikelihood.≟ intended i j)))
-            symbol-block j = mass-mono weight _ _ (λ i ok → let c = lookup (RS.encode g (message i)) j in
+          -- RM block j of trial i decodes to a wrong symbol.
+          block-wrong : Fin n → Fin z → Data.Bool.Base.Bool
+          block-wrong j i = not (does (RM.decode (Codec.block (received-word i) j) HQC.MaximumLikelihood.≟ intended i j))
+
+          private
+            symbol-block-point : ∀ j i → block-wrong j i ≡ false →
+              Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j) ≡ false
+            symbol-block-point j i ok = let c = lookup (RS.encode g (message i)) j in
               trans (cong (λ b → Symbols.wrong _≟_ b c)
                 (trans (VP.lookup∘tabulate (λ j → fromSymbol (RM.decode (Codec.block (received-word i) j))) j)
                   (trans (cong fromSymbol (holds (RM.decode (Codec.block (received-word i) j) HQC.MaximumLikelihood.≟ intended i j) ok)) (section c))))
-                (cong not (dec-true (c ≟ c) refl)))
+                (cong not (dec-true (c ≟ c) refl))
+
+            symbol-block : ∀ j → mass weight (λ i → Symbols.wrong _≟_ (lookup (received i) j) (lookup (RS.encode g (message i)) j))
+              ≤ mass weight (block-wrong j)
+            symbol-block j = mass-mono weight _ _ (symbol-block-point j)
+
+            contrapositive : ∀ {a b : Data.Bool.Base.Bool} → (b ≡ false → a ≡ false) → a ≡ true → b ≡ true
+            contrapositive {b = true} h e = refl
+            contrapositive {b = false} h e with () ← trans (sym e) (h refl)
+
+          -- For every k (no independence among blocks):
+          --   C(t + 1, k)·Pr[key ≠ sent] ≤ Σ_{|S| = k} Pr[every RM block in S decodes wrongly].
+          -- k = 1 gives the first-moment bound behind `key-failure-blocks`.
+          key-failure-joint : ∀ k → choose (suc t) k * mass weight key-failed
+            ≤ FM.conjunction-sum weight k block-wrong (λ _ → true)
+          key-failure-joint k = N.≤-trans
+            (Symbols.decoder-factorial _≟_ equal (λ a → dec-true (equal? a a) refl) sent got weight
+              received (λ i → RS.encode g (message i)) t (λ i ok → honest-seeded (seed i) (message i) (salt i) ok) k)
+            (FB.conjunction-sum-mono (Count.nonneg weight) k (λ j i → contrapositive (symbol-block-point j i)) (λ _ e → e))
 
           key-failure-blocks : suc t * mass weight key-failed
             ≤ sum (λ j → sum (λ a → mass weight (ML.S.competes (λ i → intended i j)
