@@ -182,6 +182,22 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [WeightTwoPrime.agda](src/HQC/WeightTwoPrime.agda) shows that every nonzero residue generates $\mathbb Z/p\mathbb Z$ for prime $p$ (`generates`, via agda-number-theory's `Prime.Field.nonzero-inverse`). So `prime-product-weight`: at prime length, $\lvert(X^a+X^b)\cdot r\rvert>0$ whenever $a\ne b$ and $0<\lvert r\rvert<p$.
 
+## Exact laws against the model of ePrint 2026/795
+
+[FisherChain.agda](src/HQC/FisherChain.agda) encodes the error-weight model of Annechini, Barenghi and Pelosi, [ePrint 2026/795](https://eprint.iacr.org/2026/795), Propositions 1–5, in exact rational arithmetic. `Model.chain` builds the law of $\lvert x\cdot r_1\rvert$ one rotation at a time. At each step, Proposition 3 takes the overlap of the next rotation with the partial sum to be Fisher's noncentral hypergeometric. `Sum.xorLaw` is Proposition 5, which treats the overlap of two summands as hypergeometric given their weights. The printed Proposition 2 sums over even $i\ge1$. This drops the $i=0$ term and gives a zero denominator at the second rotation (`literal-D₀`). The module uses the sum from $i=0$, which the proof of Proposition 2 requires.
+
+[ProductCounterexamples.agda](src/HQC/ProductCounterexamples.agda) compares the model with exact laws for $x,r_1,r_2,y$ independent and uniform among weight-2 words. Exact values are counts over all tuples, checked by evaluation.
+
+| $p$ | Exact | Model | Agda |
+|---|---|---|---|
+| 5 | $\lvert x\cdot r_1\rvert\in\{2,4\}$, each with probability $1/2$ | $\Pr[\lvert x\cdot r_1\rvert=0]=1/46$ | `exact-5`, `model-5`, `overlap-5` |
+| 7 | only 21 of the 35 weight-4 words occur as $x\cdot r_1$ | — | `not-exchangeable` |
+| 7 | $\Pr[\lvert x\cdot r_1+r_2\cdot y\rvert=0]=5145/194481=5/189$ | $17/945$ from Proposition 5 with the exact law of $\lvert x\cdot r_1\rvert$ | `exact-sum-7-0`, …, `proposition-5-7` |
+
+At $p=5$ the model's mass at weight 0 is Proposition 3's $\rho(2,2)$ after one rotation: it gives positive probability to an overlap of 2 between $r_1$ and a distinct rotation of $r_1$. That overlap never occurs, since then $x\cdot r_1=0$, which `prime-product-weight` excludes for every prime $p$. At $p=7$ the law of $x\cdot r_1$ is not uniform given its weight. So the hypergeometric overlap in Proposition 5 fails even with the exact weight law as input.
+
+These examples concern the model's exactness at small lengths. They do not estimate its error at HQC parameters or its effect on decryption-failure estimates.
+
 ## Verification
 
 ```sh
