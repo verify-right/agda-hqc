@@ -109,6 +109,10 @@ module _ (a b : ℕ) where
   run-term : ℕ
   run-term = total (λ x → if weight x ≡ᵇ a then odd-count n (2 * runs x) b else 0) (vectors n)
 
+  -- d = 0 gives 0, since c_0 = 0.
+  pair-zero : total (λ x → if weight x ≡ᵇ a then odd-count n (changes F.zero x) b else 0) (vectors n) ≡ 0
+  pair-zero = at-zero
+
   -- Every d ≠ 0 gives Σ_{|x|=a} H(c_d(x)) = Σ_{|x|=a} H(2·runs(x)).
   pair-sum : ∀ d → d ≢ F.zero →
     total (λ x → if weight x ≡ᵇ a then odd-count n (changes d x) b else 0) (vectors n) ≡ run-term
