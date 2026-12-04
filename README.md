@@ -173,6 +173,20 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [Agility.agda](src/HQC/Agility.agda) presents the salted transform as a `KEM` from agda-math's `KEM.Base`. The coins are the sampled message and salt. `correct` derives KEM correctness from PKE round-trip correctness, so the generic results `failure-bound` and `hybrid-failure` apply to HQC.
 
+## Counterexamples to propositions of ePrint 2025/2259
+
+[Model2.agda](src/HQC/Model2.agda) defines Model 2 of Bitzer et al., [ePrint 2025/2259](https://eprint.iacr.org/2025/2259) (EUROCRYPT 2026), §3.1, by enumeration. It is the model, not the law of actual cyclic products.
+
+[CompressionCounterexamples.agda](src/HQC/CompressionCounterexamples.agda) gives exact small counterexamples to three statements of that paper. The decoders are translation invariant, as in the paper's §2. `transversal` and `nearest` check, over all words, that each is a nearest-codeword decoder. All codes are duplicated first-order Reed–Muller codes.
+
+| Statement | Counterexample | Agda |
+|---|---|---|
+| Proposition 2 | Inner code $\{00,11\}$, three blocks, $t_{RS}=1$, $w=0$. The bounds $\Gamma^{lb}$ (exact correctable counts) and $\Gamma^{ub}(w)=\binom2w$ satisfy the hypotheses, but Equation (7) gives $4>1=\lvert S_0\rvert$. With complementary counts, as in the proof, it is exact. | `Proposition2.independent`, `complementary` |
+| Proposition 3 | $\{0000,1100,0011,1111\}$ with even-weight quantizer, $w=0$: failure probability $1/2$, right-hand side $1/4$. The single tie is broken towards the wrong codeword. | `Proposition3.failure`, `bound` |
+| Proposition 6 | Model 2 with $n=3$, $\omega=\omega_r=1$; code and quantizer $\{000,111\}$; $w_{\max}=2$. The DFR is $11/18$; the bound evaluated at weight $w_{\max}$ is $7/27$. The maximum over admitted weights, $20/27$, is a valid bound. | `Proposition6.actual`, `shell-risks` |
+
+The examples refute the statements in the generality in which they are made. They do not test the paper's numerical DFR estimates for its parameter sets.
+
 ## Verification
 
 ```sh
