@@ -192,7 +192,7 @@ The proof expands $\lvert z\rvert^2=\sum_{i,j}[z_i\wedge z_j]$ and uses $2[z_i\w
 
 [SecondMomentPrime.agda](src/HQC/SecondMomentPrime.agda) specializes to prime $n$. There $c_0=0$ and, by `prime-law`, every $d\ne0$ contributes the same sum, with $c_1(x)=2\,\text{runs}(x)$. Hence (`prime-moment`)
 $$2\sum_{\lvert x\rvert=a,\ \lvert r\rvert=b}\lvert x\cdot r\rvert^2+n(n-1)\sum_{\lvert x\rvert=a}H(2\,\text{runs}(x))=2n^2H(a)\binom na,$$
-and the last sum is $\sum_{B\ge1}N(a,B)H(2B)$ with the run count $N$ (`by-runs`). The proof uses agda-probability `WordMoments.same-sums` to pass from equal counts to equal sums.
+and the last sum is $\sum_{B\ge1}N(a,B)H(2B)$ with the run count $N$ (`by-runs`). The proof uses agda-probability `WordMoments.same-sums` to pass from equal counts to equal sums. [SecondMomentExamples.agda](src/HQC/SecondMomentExamples.agda) evaluates both moments for the three HQC v5.1 parameter sets ($\lvert x\rvert=\omega$, $\lvert r\rvert=\omega_r$), with binomials computed by stdlib `_C_`. It checks the primality of $n$ by evaluation (stdlib `prime?`). The variances of $\lvert x\cdot r\rvert$ are 1403.2861, 3281.9547 and 5736.5805.
 
 ## Exact laws against the model of ePrint 2026/795
 
