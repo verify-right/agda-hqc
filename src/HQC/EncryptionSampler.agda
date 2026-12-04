@@ -10,7 +10,11 @@
 -- certificates of `HQC.Sampler`, the factor is 1.00016³, 1.00048³ and
 -- 1.00102³ for HQC-1, -3 and -5. The event may be any decidable property
 -- of the three samples, for instance "decryption fails" for fixed keys
--- and message, or a block-competitor event of `OuterGuarantees`.
+-- and message, or a block-competitor event of `OuterGuarantees`. More
+-- generally, every nonnegative g on triples satisfies (`function-transfer`)
+--   (10⁵·C(n, w))³ · Σ_{seed triples} g(sample) ≤ (a·N^w)³ · Σ_{weight-w triples} g,
+-- that is, E_sampler[g] ≤ (a/10⁵)³ · E_uniform[g]; the event bound is the
+-- case g = [E].
 module HQC.EncryptionSampler where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; _≡ᵇ_; _!; _^_)
@@ -80,21 +84,43 @@ module _ (w r : ℕ) where
       (trans (total-scale (cube c) _ (elements E3)) (cong (cube c *_) (trans (total-cong (λ p → ind-if (shells p ∧ E p)) (elements E3)) (sym (count-total _ (elements E3)))))))
     (triple (λ p → indicator (E p)) resp)
 
-  -- (10⁵·C(n, w))³ · #{seed triples in E} ≤ (a·N^w)³ · #{weight-w triples in E}.
-  Transferred : ℕ → (Triple → Bool) → Set
-  Transferred a E = cube (100000 * choose (w + r) w) * Σ S3 (λ s → indicator (E (draw s)))
-      ≤ cube (a * word ^ w) * count (λ p → shells p ∧ E p) (elements E3)
+  private
+    point-g : ∀ (g : Triple → ℕ) p →
+      ((u (proj₁ (proj₁ p)) * u (proj₂ (proj₁ p))) * u (proj₂ p)) * g p ≡ cube c * (indicator (shells p) * g p)
+    point-g g ((a , b) , d) =
+      trans (cong (_* g ((a , b) , d)) (cong₂ _*_ (cong₂ _*_ (u≡ a) (u≡ b)) (u≡ d)))
+      (trans (regroup c (ind a) (ind b) (ind d) (g ((a , b) , d)))
+             (cong (λ x → cube c * (x * g ((a , b) , d)))
+               (sym (trans (indicator-∧ ((weight a ≡ᵇ w) ∧ (weight b ≡ᵇ w)) (weight d ≡ᵇ w))
+                 (cong (_* ind d) (indicator-∧ (weight a ≡ᵇ w) (weight b ≡ᵇ w)))))))
+      where
+      ind : Vector (w + r) → ℕ
+      ind x = indicator (weight x ≡ᵇ w)
+      regroup : ∀ c x y z e → ((c * x) * (c * y)) * (c * z) * e ≡ (c * (c * c)) * (((x * y) * z) * e)
+      regroup = solve-∀
 
-  encryption-transfer : ∀ a → Upper w r a → ∀ (E : Triple → Bool) → Respects E3 (λ p → indicator (E p)) → Transferred a E
-  encryption-transfer a up E resp =
-    NP.≤-trans (NP.*-monoʳ-≤ X (seed-count E resp))
+  -- Σ_{seed triples} g(sample) ≤ (Π τ·w!)³ · Σ_{weight-w triples} g, for g ≥ 0.
+  seed-sum : ∀ (g : Triple → ℕ) → Respects E3 g →
+    Σ S3 (λ s → g (draw s)) ≤ cube c * total (λ p → indicator (shells p) * g p) (elements E3)
+  seed-sum g resp = subst (Σ S3 (λ s → g (draw s)) ≤_)
+    (trans (total-cong (point-g g) (elements E3)) (total-scale (cube c) _ (elements E3)))
+    (triple g resp)
+
+  -- (10⁵·C(n, w))³ · Σ_{seed triples} g(sample) ≤ (a·N^w)³ · Σ_{weight-w triples} g.
+  Transfers : ℕ → (Triple → ℕ) → Set
+  Transfers a g = cube (100000 * choose (w + r) w) * Σ S3 (λ s → g (draw s))
+      ≤ cube (a * word ^ w) * total (λ p → indicator (shells p) * g p) (elements E3)
+
+  function-transfer : ∀ a → Upper w r a → ∀ (g : Triple → ℕ) → Respects E3 g → Transfers a g
+  function-transfer a up g resp =
+    NP.≤-trans (NP.*-monoʳ-≤ X (seed-sum g resp))
     (NP.≤-trans (NP.≤-reflexive (trans (sym (NP.*-assoc X (cube c) K))
                    (cong (_* K) (trans (sym (cubes (100000 * choose (w + r) w) c)) (cong cube (sym factor))))))
                 (NP.*-monoˡ-≤ K (cube-mono up)))
     where
     X K : ℕ
     X = cube (100000 * choose (w + r) w)
-    K = count (λ p → shells p ∧ E p) (elements E3)
+    K = total (λ p → indicator (shells p) * g p) (elements E3)
     -- 10⁵·Π τ·Π M = 10⁵·C(n, w)·(Π τ·w!).
     factor : 100000 * (product τ w r * falling w r) ≡ (100000 * choose (w + r) w) * c
     factor = trans (cong (λ m → 100000 * (product τ w r * m)) (sym (choose-falling w r)))
@@ -104,6 +130,16 @@ module _ (w r : ℕ) where
       shuffle = solve-∀
     cubes : ∀ x y → (x * y) * ((x * y) * (x * y)) ≡ (x * (x * x)) * (y * (y * y))
     cubes = solve-∀
+
+  -- (10⁵·C(n, w))³ · #{seed triples in E} ≤ (a·N^w)³ · #{weight-w triples in E}.
+  Transferred : ℕ → (Triple → Bool) → Set
+  Transferred a E = cube (100000 * choose (w + r) w) * Σ S3 (λ s → indicator (E (draw s)))
+      ≤ cube (a * word ^ w) * count (λ p → shells p ∧ E p) (elements E3)
+
+  encryption-transfer : ∀ a → Upper w r a → ∀ (E : Triple → Bool) → Respects E3 (λ p → indicator (E p)) → Transferred a E
+  encryption-transfer a up E resp = subst (λ K → cube (100000 * choose (w + r) w) * Σ S3 (λ s → indicator (E (draw s))) ≤ cube (a * word ^ w) * K)
+    (trans (total-cong (λ p → trans (sym (indicator-∧ (shells p) (E p))) (ind-if (shells p ∧ E p))) (elements E3)) (sym (count-total _ (elements E3))))
+    (function-transfer a up (λ p → indicator (E p)) resp)
 
 -- HQC v5.1: ω_r = ω_e and n = ω_r + r.
 open import HQC.Sampler using (hqc1-ωr; hqc3-ωr; hqc5-ωr)
