@@ -182,6 +182,8 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [WeightTwoPrime.agda](src/HQC/WeightTwoPrime.agda) shows that every nonzero residue generates $\mathbb Z/p\mathbb Z$ for prime $p$ (`generates`, via agda-number-theory's `Prime.Field.nonzero-inverse`). So `prime-product-weight`: at prime length, $\lvert(X^a+X^b)\cdot r\rvert>0$ whenever $a\ne b$ and $0<\lvert r\rvert<p$.
 
+[Augmentation.agda](src/HQC/Augmentation.agda) proves `weight-parity`: $\lvert x\cdot r\rvert\equiv\lvert x\rvert\cdot\lvert r\rvert\pmod 2$ for all $x,r$. Evaluation at $X=1$ is a ring homomorphism to $\mathbb F_2$ (`augmentation`), and the proof reindexes the sum by the translation $i\mapsto i-t$ (`translate`). So, before truncation, the weight of the HQC error $x\cdot r_2+y\cdot r_1+e$ always has the parity of $\omega_e$.
+
 ## Exact laws against the model of ePrint 2026/795
 
 [FisherChain.agda](src/HQC/FisherChain.agda) encodes the error-weight model of Annechini, Barenghi and Pelosi, [ePrint 2026/795](https://eprint.iacr.org/2026/795), Propositions 1–5, in exact rational arithmetic. `Model.chain` builds the law of $\lvert x\cdot r_1\rvert$ one rotation at a time. At each step, Proposition 3 takes the overlap of the next rotation with the partial sum to be Fisher's noncentral hypergeometric. `Sum.xorLaw` is Proposition 5, which treats the overlap of two summands as hypergeometric given their weights. The printed Proposition 2 sums over even $i\ge1$. This drops the $i=0$ term and gives a zero denominator at the second rotation (`literal-D₀`). The module uses the sum from $i=0$, which the proof of Proposition 2 requires.
