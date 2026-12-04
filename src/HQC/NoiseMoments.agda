@@ -13,9 +13,9 @@
 --
 -- HQC noise x·r₂ + y·r₁ + e is the case (a₁, b₁) = (ω, ω_r),
 -- (a₂, b₂) = (ω, ω_r), and a₃ = 1, b₃ = ω_e: e enters as u·e with u
--- uniform of weight 1, a uniformly random rotation of e. Its characters
--- are n times those of e, so the moments of |z| are those of
--- |x·r₂ + y·r₁ + e|.
+-- uniform of weight 1, a uniformly random rotation of e. By
+-- `HQC.RotationLaw.noise-rotation`, every statistic of this noise sums to
+-- n times that of x·r₂ + y·r₁ + e.
 open import Data.Nat.Base using (ℕ; suc)
 module HQC.NoiseMoments (predN : ℕ) where
 

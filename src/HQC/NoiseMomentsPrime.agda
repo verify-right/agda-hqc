@@ -24,7 +24,7 @@ open import Data.Fin.Base as F using (Fin)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.List.Base using (List; []; _∷_; length; map; _++_; cartesianProduct)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
-open import Probability.FixedWeight using (Vector; weight; vectors; total; choose; fixed-weight-count)
+open import Probability.FixedWeight using (Vector; weight; weight-cong; vectors; total; choose; fixed-weight-count)
 open import Probability.WordMoments using (odd-count)
 open import Probability.Characters using (χ; χ-cong; first-character; second-character; length-filterᵇ)
 import Algebra.Properties.Semiring.Sum ZP.+-*-semiring as ΣZ
@@ -124,3 +124,40 @@ module _ (a₁ b₁ a₂ b₂ a₃ b₃ : ℕ) where
       where
       tidy : ∀ N K f → N - K - K + f ≡ (N - + 2 * K) + f
       tidy = solve-∀
+
+------------------------------------------------------------------------
+-- The actual HQC noise x₁·r₁ + x₂·r₂ + e, |e| = b₃.
+--
+-- By `HQC.RotationLaw.noise-rotation`, its sums are those of the case
+-- (a₃, b₃) = (1, b₃) divided by n. N, κ₁ still refer to that case, whose
+-- sample count N is n times the number of actual samples, so
+-- E|z| = n(N − κ₁)/(2N) and E|z|² = n(n(N − 2κ₁) + N + (n − 1)κ₂)/(4N)
+-- as before.
+
+open import HQC.RotationLaw (suc k) using (actual; actual-word; noise-rotation)
+
+module _ (a₁ b₁ a₂ b₂ b₃ : ℕ) where
+  private
+    T₁ T₂ : ℕ
+    T₁ = total (λ s → weight (actual-word s)) (actual a₁ b₁ a₂ b₂ b₃)
+    T₂ = total (λ s → weight (actual-word s) ℕ.* weight (actual-word s)) (actual a₁ b₁ a₂ b₂ b₃)
+
+    lift : ∀ c T S → + c * + T ≡ S → + n * (+ c * + T) ≡ + c * + (n ℕ.* T)
+    lift c T S _ = trans (swap (+ n) (+ c) (+ T)) (cong (+ c *_) (sym (ZP.pos-* n T)))
+      where
+      swap : ∀ a b t → a * (b * t) ≡ b * (a * t)
+      swap = solve-∀
+
+  -- 2·Σ|z| = N − κ₁.
+  actual-first : + 2 * + T₁ ≡ N a₁ b₁ a₂ b₂ 1 b₃ - K1 a₁ b₁ a₂ b₂ 1 b₃
+  actual-first = ZP.*-cancelˡ-≡ (+ n) _ _
+    (trans (lift 2 T₁ _ refl)
+      (trans (cong (λ t → + 2 * + t) (sym (noise-rotation a₁ b₁ a₂ b₂ b₃ weight weight-cong)))
+        (noise-first a₁ b₁ a₂ b₂ 1 b₃)))
+
+  -- 4·Σ|z|² = n·(N − 2κ₁) + N + (n − 1)·κ₂.
+  actual-second : + 4 * + T₂ ≡ + n * (N a₁ b₁ a₂ b₂ 1 b₃ - + 2 * K1 a₁ b₁ a₂ b₂ 1 b₃) + (N a₁ b₁ a₂ b₂ 1 b₃ + + suc k * K2 a₁ b₁ a₂ b₂ 1 b₃)
+  actual-second = ZP.*-cancelˡ-≡ (+ n) _ _
+    (trans (lift 4 T₂ _ refl)
+      (trans (cong (λ t → + 4 * + t) (sym (noise-rotation a₁ b₁ a₂ b₂ b₃ (λ v → weight v ℕ.* weight v) (λ p → cong₂ ℕ._*_ (weight-cong p) (weight-cong p)))))
+        (noise-second a₁ b₁ a₂ b₂ 1 b₃)))
