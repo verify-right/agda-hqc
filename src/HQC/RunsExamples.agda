@@ -3,8 +3,8 @@
 -- words.
 --
 -- `cycle-runs`: the number of w-subsets of the n-cycle with b runs is
--- (n/b)·C(w − 1, b − 1)·C(n − w − 1, b − 1) for 1 ≤ w ≤ n − 1, a classical
--- count; we check b·count = n·C(w − 1, b − 1)·C(n − w − 1, b − 1).
+-- (n/b)·C(w − 1, b − 1)·C(n − w − 1, b − 1) for 1 ≤ w ≤ n − 1 and b ≥ 1
+-- (`HQC.RunCount.run-count`); we check b·count = n·C(w − 1, b − 1)·C(n − w − 1, b − 1).
 --
 -- `multiplier`: for every d ≠ 0 and every weight w, A(d) has the same law as
 -- A(1) on words of weight w. For prime n, i ↦ d·i permutes the coordinates
