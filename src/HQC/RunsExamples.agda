@@ -8,8 +8,8 @@
 --
 -- `multiplier`: for every d ≠ 0 and every weight w, A(d) has the same law as
 -- A(1) on words of weight w. For prime n, i ↦ d·i permutes the coordinates
--- and maps A(1) to A(d); this file checks the consequence, the general
--- statement is not formalized.
+-- and maps A(1) to A(d) (`HQC.MultipliersPrime.prime-law`); this file checks
+-- the consequence.
 module HQC.RunsExamples where
 
 open import Data.Nat.Base using (ℕ; _*_; _∸_; _≡ᵇ_)
