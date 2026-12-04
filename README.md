@@ -188,7 +188,11 @@ No step assumes independent coordinates or a binary symmetric channel. A numeric
 
 [SecondMoment.agda](src/HQC/SecondMoment.agda) proves the second moment of $\lvert x\cdot r\rvert$ for $r$ uniform of weight $b$. Let $H(m)=\sum_{j\text{ odd}}\binom mj\binom{n-m}{b-j}$ be the number of weight-$b$ words with odd overlap with a word of weight $m$, and $c_d(x)=\#\{t:x_t\ne x_{t+d}\}=2E(d)$ (`changes-ends`). For a fixed key $x$, `second-moment` gives
 $$2\sum_{\lvert r\rvert=b}\lvert x\cdot r\rvert^2+n\sum_{d}H(c_d(x))=2n^2H(\lvert x\rvert).$$
-The proof expands $\lvert z\rvert^2=\sum_{i,j}[z_i\wedge z_j]$ and uses $2[z_i\wedge z_j]+[z_i\oplus z_j]=[z_i]+[z_j]$ (agda-probability `WordMoments.pair-count`). Coordinate $z_i$ is the parity of $\lvert(x\circ\sigma_i)\wedge r\rvert$, so $z_i\oplus z_j$ is the parity of $\lvert(x\circ\sigma_i\oplus x\circ\sigma_j)\wedge r\rvert$, and $\lvert x\circ\sigma_i\oplus x\circ\sigma_j\rvert=c_{j-i}(x)$ (`row-changes`). Summing over keys of weight $a$, `averaged` gives the same identity with $\binom na$ on the right.
+The proof expands $\lvert z\rvert^2=\sum_{i,j}[z_i\wedge z_j]$ and uses $2[z_i\wedge z_j]+[z_i\oplus z_j]=[z_i]+[z_j]$ (agda-probability `WordMoments.pair-count`). Coordinate $z_i$ is the parity of $\lvert(x\circ\sigma_i)\wedge r\rvert$, so $z_i\oplus z_j$ is the parity of $\lvert(x\circ\sigma_i\oplus x\circ\sigma_j)\wedge r\rvert$, and $\lvert x\circ\sigma_i\oplus x\circ\sigma_j\rvert=c_{j-i}(x)$ (`row-changes`). Summing over keys of weight $a$, `averaged` gives the same identity with $\binom na$ on the right. `first-moment` and `averaged-first` give $\sum_{\lvert r\rvert=b}\lvert x\cdot r\rvert=nH(\lvert x\rvert)$.
+
+[SecondMomentPrime.agda](src/HQC/SecondMomentPrime.agda) specializes to prime $n$. There $c_0=0$ and, by `prime-law`, every $d\ne0$ contributes the same sum, with $c_1(x)=2\,\text{runs}(x)$. Hence (`prime-moment`)
+$$2\sum_{\lvert x\rvert=a,\ \lvert r\rvert=b}\lvert x\cdot r\rvert^2+n(n-1)\sum_{\lvert x\rvert=a}H(2\,\text{runs}(x))=2n^2H(a)\binom na,$$
+and the last sum is $\sum_{B\ge1}N(a,B)H(2B)$ with the run count $N$ (`by-runs`). The proof uses agda-probability `WordMoments.same-sums` to pass from equal counts to equal sums.
 
 ## Exact laws against the model of ePrint 2026/795
 

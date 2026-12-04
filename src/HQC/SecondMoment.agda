@@ -264,3 +264,36 @@ averaged a b = begin
     where
     open import Data.Bool.Base using () renaming (T to T′)
     open Relation.Binary.PropositionalEquality using (subst)
+
+------------------------------------------------------------------------
+-- The first moment.
+
+open import Probability.WordMoments using (weight-sum)
+
+-- Σ_{|r|=b} |x·r|.
+weight-sum′ : Vector n → ℕ → ℕ
+weight-sum′ x b = total (λ r → if weight r ≡ᵇ b then weight (z x r) else 0) (vectors n)
+
+-- Σ_{|r|=b} |x·r| = n·H(|x|).
+first-moment : ∀ x b → weight-sum′ x b ≡ n * odd-count n (weight x) b
+first-moment x b = trans (total-cong (λ r → pointwise (weight r ≡ᵇ b) r) (vectors n))
+  (trans (total-sum (λ r i → if (weight r ≡ᵇ b) ∧ z x r i then 1 else 0) (vectors n))
+    (trans (Σ.sum-cong-≗ {n} (λ i → trans (sym (count-total (λ r → (weight r ≡ᵇ b) ∧ z x r i) (vectors n))) (single x b i)))
+      (sum-constant n (odd-count n (weight x) b))))
+  where
+  pointwise : ∀ c r → (if c then weight (z x r) else 0) ≡ sum {n} (λ i → if c ∧ z x r i then 1 else 0)
+  pointwise true r = weight-sum (z x r)
+  pointwise false r = sym (trans (sum-constant n 0) (NP.*-zeroʳ n))
+
+-- Σ_{|x|=a} Σ_{|r|=b} |x·r| = n·H(a)·C(n, a).
+averaged-first : ∀ a b → total (λ x → if weight x ≡ᵇ a then weight-sum′ x b else 0) (vectors n) ≡ n * odd-count n a b * choose n a
+averaged-first a b = trans (total-cong (λ x → pointwise x (weight x ≡ᵇ a) refl) (vectors n))
+  (total-constant (λ x → weight x ≡ᵇ a) (n * odd-count n a b) (vectors n) ⟨trans⟩ cong (n * odd-count n a b *_) (fixed-weight-count n a))
+  where
+  _⟨trans⟩_ = trans
+  pointwise : ∀ x c → (weight x ≡ᵇ a) ≡ c → gate (weight x ≡ᵇ a) (weight-sum′ x b) ≡ gate (weight x ≡ᵇ a) (n * odd-count n a b)
+  pointwise x false e rewrite e = refl
+  pointwise x true e rewrite e = trans (first-moment x b) (cong (λ w → n * odd-count n w b) (NP.≡ᵇ⇒≡ (weight x) a (subst T′ (sym e) _)))
+    where
+    open import Data.Bool.Base using () renaming (T to T′)
+    open Relation.Binary.PropositionalEquality using (subst)
