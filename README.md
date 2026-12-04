@@ -147,6 +147,8 @@ $$\tau_{\max}=\prod_M\frac{(\lfloor 2^{32}/M\rfloor+1)M}{2^{32}},\qquad\tau_{\mi
 
 [EncryptionSampler.agda](src/HQC/EncryptionSampler.agda) proves this for the three encryption samples as one theorem (`encryption-transfer`, via agda-probability `SamplerTransfer.FloydTriple`). For any event $E$ on triples of words, $(10^5\binom nw)^3\cdot\#\{\text{seed triples in }E\}\le(aN^w)^3\cdot\#\{\text{weight-}w\text{ triples in }E\}$, that is, $\Pr_{\text{sampler}}[E]\le(a/10^5)^3\Pr_{\text{uniform}}[E]$. `hqc1`, `hqc3` and `hqc5` instantiate it with the certificates above. Key generation uses the rejection sampler `SampleFixedWeightVect$`, which needs no factor. The 32-bit words are assumed uniform and independent; producing them is the XOF's job.
 
+[EncryptionEvents.agda](src/HQC/EncryptionEvents.agda) applies it to decryption. For fixed keys and message, let $F$ be any decision on the decrypted codeword that gives equal answers on pointwise equal codewords, as `Concatenated.decode-cong` and `block-cong` show for the decoder and its blocks. Then the event "$F$ holds after encrypting with $(r_1,r_2,e)$" respects pointwise equality of the samples (`event-respects`, via `noise-cong` and `PKE.Core.residual`), and `decryption-transfer` gives $\Pr_{\text{sampler}}[F]\le(a/10^5)^3\Pr_{\text{uniform}}[F]$.
+
 ## Distribution of error coordinates
 
 [ErrorCoordinates.agda](src/HQC/ErrorCoordinates.agda) gives the exact law of one coordinate of a sparse cyclic product. With $\sigma_i(j)=i-j$:

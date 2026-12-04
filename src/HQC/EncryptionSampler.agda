@@ -81,9 +81,11 @@ module _ (w r : ℕ) where
     (triple (λ p → indicator (E p)) resp)
 
   -- (10⁵·C(n, w))³ · #{seed triples in E} ≤ (a·N^w)³ · #{weight-w triples in E}.
-  encryption-transfer : ∀ a → Upper w r a → ∀ (E : Triple → Bool) → Respects E3 (λ p → indicator (E p)) →
-    cube (100000 * choose (w + r) w) * Σ S3 (λ s → indicator (E (draw s)))
+  Transferred : ℕ → (Triple → Bool) → Set
+  Transferred a E = cube (100000 * choose (w + r) w) * Σ S3 (λ s → indicator (E (draw s)))
       ≤ cube (a * word ^ w) * count (λ p → shells p ∧ E p) (elements E3)
+
+  encryption-transfer : ∀ a → Upper w r a → ∀ (E : Triple → Bool) → Respects E3 (λ p → indicator (E p)) → Transferred a E
   encryption-transfer a up E resp =
     NP.≤-trans (NP.*-monoʳ-≤ X (seed-count E resp))
     (NP.≤-trans (NP.≤-reflexive (trans (sym (NP.*-assoc X (cube c) K))
