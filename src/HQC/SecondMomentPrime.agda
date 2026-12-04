@@ -109,6 +109,12 @@ module _ (a b : ℕ) where
   run-term : ℕ
   run-term = total (λ x → if weight x ≡ᵇ a then odd-count n (2 * runs x) b else 0) (vectors n)
 
+  -- Every d ≠ 0 gives Σ_{|x|=a} H(c_d(x)) = Σ_{|x|=a} H(2·runs(x)).
+  pair-sum : ∀ d → d ≢ F.zero →
+    total (λ x → if weight x ≡ᵇ a then odd-count n (changes d x) b else 0) (vectors n) ≡ run-term
+  pair-sum d d≢0 = trans (nonzero d d≢0)
+    (total-cong (λ x → cong (gate (p x)) (cong (λ m → odd-count n m b) (changes-ends (Cyclic.wrap 1) x))) (vectors n))
+
   prime-moment :
     2 * total (λ x → if weight x ≡ᵇ a then square-sum x b else 0) (vectors n) + n * (suc k * run-term)
       ≡ 2 * (n * (n * odd-count n a b)) * choose n a
