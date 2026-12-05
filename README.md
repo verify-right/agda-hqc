@@ -258,7 +258,7 @@ The examples refute the statements in the generality in which they are made. The
 ## Verification
 
 ```sh
-agda src/HQC.agda
+agda src/HQC/Everything.agda
 ```
 
 checks all modules (`--safe`; components without integer or ring imports use `--cubical-compatible`, the rest `--without-K`). From scratch with prebuilt standard-library interfaces this took 10 min 24 s on Agda 2.9.0; the dependency libraries must be registered as above.
@@ -272,7 +272,7 @@ done
 node tests/reference.mjs build/js "$HQC_REF" all 100
 ```
 
-where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). In Quest 28 it matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. These comparisons are regression tests; the theorems above do not depend on them.
+where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). It matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. These comparisons are regression tests; the theorems above do not depend on them.
 
 ## Provenance
 
