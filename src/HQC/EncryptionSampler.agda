@@ -30,10 +30,10 @@ open import Probability.Floyd using (product)
 open import Probability.SamplerTransfer using (module FloydTriple; Summation; Σ; Respects; elements; choose-falling)
 open import HQC.Sampler using (word; Upper; falling; τ)
 
-private
-  cube : ℕ → ℕ
-  cube x = x * (x * x)
+cube : ℕ → ℕ
+cube x = x * (x * x)
 
+private
   cube-mono : ∀ {x y} → x ≤ y → cube x ≤ cube y
   cube-mono le = NP.*-mono-≤ le (NP.*-mono-≤ le le)
 
@@ -107,8 +107,12 @@ module _ (w r : ℕ) where
     (triple g resp)
 
   -- (10⁵·C(n, w))³ · Σ_{seed triples} g(sample) ≤ (a·N^w)³ · Σ_{weight-w triples} g.
+  -- Σ over all seed triples of g(sample).
+  Seeds : (Triple → ℕ) → ℕ
+  Seeds g = Σ S3 (λ s → g (draw s))
+
   Transfers : ℕ → (Triple → ℕ) → Set
-  Transfers a g = cube (100000 * choose (w + r) w) * Σ S3 (λ s → g (draw s))
+  Transfers a g = cube (100000 * choose (w + r) w) * Seeds g
       ≤ cube (a * word ^ w) * total (λ p → indicator (shells p) * g p) (elements E3)
 
   function-transfer : ∀ a → Upper w r a → ∀ (g : Triple → ℕ) → Respects E3 g → Transfers a g
