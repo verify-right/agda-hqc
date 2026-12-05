@@ -19,6 +19,16 @@
 -- |A| = 1, i.e. for two-way ties. When A ∪ {0} is a linear subspace of
 -- dimension j, its reduced echelon basis shows leads A = j, so success has
 -- probability 2^(−j) = 1/|A ∪ {0}|, the uniform rate.
+--
+-- For a FIXED sent symbol x the decoder is not fair: x loses the two-way tie
+-- against x ⊕ δ for exactly value(x) of the 2^(d+1) differences δ
+-- (`loss-count`), where value(x) reads x as a binary number in the
+-- decoder's order. With δ uniform over the nonzero differences, a tie is
+-- lost with probability value(x)/(2^(d+1) − 1): 0 for the first symbol,
+-- 1 for the last. This is the message dependence observed for HQC v5.1
+-- (FindPeaks returns the smallest index) by Kirtchakov, "Certify" Part Q
+-- (github.com/05oz/certify, hqc-dfr-paper, v0.21.1), as probability a/127
+-- for a byte with low bits a when only the 7 slope bits are compared.
 module HQC.Ties where
 
 open import Data.Bool.Base using (Bool; true; false; not; _∧_; _∨_; _xor_; if_then_else_)
@@ -213,3 +223,25 @@ module Tie {d r} (e : Block d r) (A : List (Symbol d)) (nonzero : All (_≢ 0ˢ)
   -- #{x decoded correctly} · 2^(leads A) = 2^(d+1).
   tie-count : tally (λ x → does (decode (e ⊞ encode r x) ≟ x)) * 2 ^ leads A ≡ 2 ^ suc d
   tie-count = trans (cong (_* 2 ^ leads A) (tally-cong correct-iff)) (wins-count A nonzero)
+
+------------------------------------------------------------------------
+-- A fixed sent symbol.
+
+-- The rank of x in the decoder's order: x read as a binary number, first
+-- slope bit most significant, the constant bit least significant.
+value : ∀ {d} → Symbol d → ℕ
+value ([] , b) = ind b
+value {suc d} (h ∷ s , b) = ind h * 2 ^ suc d + value (s , b)
+
+-- x loses the tie against x ⊕ δ for exactly value(x) differences δ:
+-- #{δ : x ⊕ δ comes before x} = value x.
+loss-count : ∀ {d} (x : Symbol d) → tally (λ δ → before (x ⊕ˢ δ) x) ≡ value x
+loss-count ([] , false) = refl
+loss-count ([] , true) = refl
+loss-count {suc d} (false ∷ s , b) =
+  trans (cong₂ _+_ (loss-count (s , b)) (HQC.TieFairness.tally-false d)) (N.+-identityʳ _)
+  where import HQC.TieFairness
+loss-count {suc d} (true ∷ s , b) =
+  trans (cong₂ _+_ (loss-count (s , b)) (HQC.TieFairness.tally-true d))
+    (trans (N.+-comm (value (s , b)) _) (cong (_+ value (s , b)) (sym (N.*-identityˡ (2 ^ suc d)))))
+  where import HQC.TieFairness
