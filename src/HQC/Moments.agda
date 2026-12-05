@@ -53,7 +53,7 @@ filter-weight b [] [] = z≤n
 filter-weight b (x ∷ xs) (a ∷ as) with a ≟ 0𝔽
 ... | yes refl rewrite R.zeroˡ (x ⊕ b) = filter-weight b xs as
 ... | no _ with (a ⊗ (x ⊕ b)) ≟ 0𝔽
-...   | yes _ = N.≤-step (filter-weight b xs as)
+...   | yes _ = N.m≤n⇒m≤1+n (filter-weight b xs as)
 ...   | no  _ = s≤s (filter-weight b xs as)
 
 cancel-factor : ∀ a x → x ≢ 0𝔽 → a ⊗ x ≡ 0𝔽 → a ≡ 0𝔽
@@ -95,7 +95,7 @@ sparse-zero (x ∷ xs) (a ∷ as) (sep , ds) b bound van with a ≟ 0𝔽
     (trans (cong (λ v → (v ⊗ (x ^ j)) ⊕ moment xs (filterAt x xs as) j)
       (sym (trans (cong (a ⊗_) (R.-‿inverseʳ x)) (R.zeroʳ a))))
     (trans (filter-moment x full word j)
-    (trans (cong₂ _⊕_ (van (suc j) (s≤s lt)) (trans (cong (x ⊗_) (van j (N.≤-step lt))) (R.zeroʳ x))) refl)))
+    (trans (cong₂ _⊕_ (van (suc j) (s≤s lt)) (trans (cong (x ⊗_) (van j (N.m≤n⇒m≤1+n lt))) (R.zeroʳ x))) refl)))
   tail-zero = filtered-zero x xs as sep (sparse-zero xs (filterAt x xs as) ds k
     (N.≤-trans (filter-weight x xs as) rest) filtered)
   head-zero : a ≡ 0𝔽
