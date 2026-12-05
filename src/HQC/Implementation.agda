@@ -27,7 +27,7 @@ open import Data.List.Base as L using (List; []; _∷_)
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
 open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂)
 open import HQC.Byte using (Byte; byte; number; lowBits)
 import HQC.SaltedKEM as KEM
 import HQC.Concatenated as C
@@ -103,6 +103,13 @@ sameBits-refl : ∀ {m} (v : Vec Bool m) → sameBits v v ≡ true
 sameBits-refl [] = refl
 sameBits-refl (false ∷ v) = sameBits-refl v
 sameBits-refl (true ∷ v) = sameBits-refl v
+
+sameBits-sound : ∀ {m} (a b : Vec Bool m) → sameBits a b ≡ true → a ≡ b
+sameBits-sound [] [] e = refl
+sameBits-sound (false ∷ a) (false ∷ b) e = cong (false ∷_) (sameBits-sound a b e)
+sameBits-sound (true ∷ a) (true ∷ b) e = cong (true ∷_) (sameBits-sound a b e)
+sameBits-sound (false ∷ a) (true ∷ b) ()
+sameBits-sound (true ∷ a) (false ∷ b) ()
 
 xorBits : Bits → Bits → Bits
 xorBits (a ∷ as) (b ∷ bs) = (a xor b) ∷ xorBits as bs
@@ -258,6 +265,13 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   same [] = refl
   same (a ∷ as) rewrite sameBits-refl a = same as
 
+  sound : ∀ a b → equal a b ≡ true → a ≡ b
+  sound [] [] e = refl
+  sound (a ∷ as) (b ∷ bs) e with sameBits a b in eq
+  ... | true = cong₂ _∷_ (sameBits-sound a b eq) (sound as bs e)
+  sound [] (_ ∷ _) ()
+  sound (_ ∷ _) [] ()
+
   -- Key expansion of `hqc_kem_keygen_internal` and `hqc_kem_decaps_internal`:
   -- seed_pke ‖ σ = SHAKE256(seed_kem ‖ k). Exhaustion gives an empty key.
   expand : Bytes → Bytes × List ℕ × Vec Byte k
@@ -274,6 +288,11 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
     (λ d σ ct → sha3-256 (d ++ fromVec σ ++ proj₁ ct ++ proj₂ ct ++ byte 3 ∷ []))
     encrypt decrypt equal same
     public
+
+  -- Ciphertexts that no message and coins produce under the public key,
+  -- for example those with nonzero padding bits in u, decapsulate to the
+  -- implicit-rejection key (`SaltedKEM.Transform.outside-image`).
+  rejects-outside = outside-image sound
 
   -- The KEM on byte strings, as in the known-answer tests.
   keygen : Bytes → Maybe (Bytes × Bytes)
