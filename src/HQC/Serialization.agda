@@ -107,3 +107,17 @@ kem-ciphertext {a} {b} u v salt =
 -- HQC-1: n = 17669 bits in 2209 bytes (3 padding bits); v has n₁n₂ = 17664 bits, 2208 bytes.
 module HQC1-u = Layout 17669 3 2209 refl
 module HQC1-v = Layout 17664 0 2208 refl
+
+-- seed ‖ s (`hqc_pke_keygen` lines 57–58, `hqc_ek_pke_from_string`):
+-- the encryption key splits back into the 32-byte seed and s. The
+-- decryption key is the 32-byte seed alone and needs no parsing lemma.
+encryption-key : ∀ {a b} (seed : Vec Byte a) (s : Vec Byte b) →
+  take a (seed ++ s) ≡ seed × drop a (seed ++ s) ≡ s
+encryption-key {a} seed s = take-++ a seed s , drop-++ a seed s
+
+-- HQC-3: n = 35851 bits in 4482 bytes (5 padding bits); n₁n₂ = 56·640 = 35840 bits, 4480 bytes.
+module HQC3-u = Layout 35851 5 4482 refl
+module HQC3-v = Layout 35840 0 4480 refl
+-- HQC-5: n = 57637 bits in 7205 bytes (3 padding bits); n₁n₂ = 90·640 = 57600 bits, 7200 bytes.
+module HQC5-u = Layout 57637 3 7205 refl
+module HQC5-v = Layout 57600 0 7200 refl
