@@ -32,6 +32,7 @@ import HQC.GeometricLocator
 import HQC.InterpolationExamples
 import HQC.KeyEquation
 import HQC.KeygenRejection
+import HQC.KeyFailure
 import HQC.KeygenSampler
 import HQC.LocatedDecoder
 import HQC.Magnitudes
