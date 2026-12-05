@@ -18,8 +18,8 @@
 -- * `key-transfer`: for g ≥ 0, E_sampler[g] ≤ E_uniform[g] (exhaustion
 --   counted as 0), so upper bounds proved for uniform keys hold for the
 --   sampler;
--- * `hqc1/3/5-fuel`: with 18, 18, 16 candidates per position, the stream
---   runs out with probability at most 2⁻¹²⁸.
+-- * `hqc1/3/5-fuel`: with 18, 26, 31 candidates per position, the stream
+--   runs out with probability at most 2⁻¹²⁸, 2⁻¹⁹², 2⁻²⁵⁶.
 module HQC.KeygenSampler where
 
 open import Data.Bool.Base using (Bool; true; false; _∧_) renaming (T to Holds)
@@ -188,8 +188,12 @@ module HQC5 = Level 57637 291 16772367 74517 132 KR.hqc5 Barrett.hqc5 (toWitness
 skips : HQC1.ρ ≡ 71969 × HQC3.ρ ≡ 81499 × HQC5.ρ ≡ 42970
 skips = refl , refl , refl
 
--- 2412, 3636 and 4224 candidates (7236, 10908, 12672 bytes of SHAKE256
--- output) suffice for exhaustion probability ≤ 2⁻¹²⁸.
+-- Targets 2⁻¹²⁸, 2⁻¹⁹², 2⁻²⁵⁶ (security levels 1, 3, 5): 18, 26, 31
+-- candidates per position, i.e. 2412, 5252, 8184 candidates (7236, 15756,
+-- 24552 bytes of SHAKE256 output) for y and x together. Key generation is
+-- the only rejection loop: decapsulation reruns it on the same seed, so it
+-- exhausts exactly when key generation does, and the encryption sampler
+-- reads a fixed number of words.
 hqc1-fuel = HQC1.fuel (2 ^ 128) 18 (toWitness {a? = 2 ^ 128 * (67 + (67 + 0)) * HQC1.ρ ^ 18 NP.≤? HQC1.N ^ 18} _)
-hqc3-fuel = HQC3.fuel (2 ^ 128) 18 (toWitness {a? = 2 ^ 128 * (101 + (101 + 0)) * HQC3.ρ ^ 18 NP.≤? HQC3.N ^ 18} _)
-hqc5-fuel = HQC5.fuel (2 ^ 128) 16 (toWitness {a? = 2 ^ 128 * (132 + (132 + 0)) * HQC5.ρ ^ 16 NP.≤? HQC5.N ^ 16} _)
+hqc3-fuel = HQC3.fuel (2 ^ 192) 26 (toWitness {a? = 2 ^ 192 * (101 + (101 + 0)) * HQC3.ρ ^ 26 NP.≤? HQC3.N ^ 26} _)
+hqc5-fuel = HQC5.fuel (2 ^ 256) 31 (toWitness {a? = 2 ^ 256 * (132 + (132 + 0)) * HQC5.ρ ^ 31 NP.≤? HQC5.N ^ 31} _)
