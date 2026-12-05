@@ -111,6 +111,11 @@ module _ (w r : ℕ) where
   Seeds : (Triple → ℕ) → ℕ
   Seeds g = Σ S3 (λ s → g (draw s))
 
+  -- Proved for variable summands; use it instead of Σ-cong on concrete ones,
+  -- whose unification would evaluate the sum over seeds.
+  Seeds-cong : ∀ {f g : Triple → ℕ} → (∀ p → f p ≡ g p) → Seeds f ≡ Seeds g
+  Seeds-cong eq = Summation.Σ-cong S3 (λ s → eq (draw s))
+
   Transfers : ℕ → (Triple → ℕ) → Set
   Transfers a g = cube (100000 * choose (w + r) w) * Seeds g
       ≤ cube (a * word ^ w) * total (λ p → indicator (shells p) * g p) (elements E3)
