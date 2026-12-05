@@ -173,10 +173,9 @@ before-total (true ∷ s , b) (true ∷ u , c) ne = before-total (s , b) (u , c)
 ------------------------------------------------------------------------
 -- Counting symbols.
 
-private
-  ind : Bool → ℕ
-  ind false = 0
-  ind true = 1
+ind : Bool → ℕ
+ind false = 0
+ind true = 1
 
 -- #{x : f x}, over all 2^(d+1) symbols.
 tally : ∀ {d} → (Symbol d → Bool) → ℕ
