@@ -4,7 +4,9 @@
 // ring products and the byte layout. This file supplies only what the Agda
 // model takes as parameters: SHAKE256, SHA3-256 and SHA3-512 (node:crypto),
 // and the NIST AES-256-CTR DRBG that produces the seeds, messages and salts.
-// Checked per vector: pk, sk, ct, ss, and decapsulation of ct to ss.
+// Checked per vector: pk, sk, ct, ss, decapsulation of ct to ss, and
+// implicit rejection: flipping a padding bit of u (outside the image of
+// encryption) gives K̄ = SHA3-256(H(pk) ‖ σ ‖ ct′ ‖ 3).
 import assert from 'node:assert/strict';
 import { createCipheriv, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -55,7 +57,7 @@ function drbg(entropy) {
   };
 }
 
-for (const [name, k] of [['1', 16], ['3', 24], ['5', 32]]) {
+for (const [name, k, n] of [['1', 16, 17669], ['3', 24, 35851], ['5', 32, 57637]]) {
   if (selection !== 'all' && selection !== name) continue;
   const L = I['HQC' + name];
   const kem = f => f(xof)(sha3(256))(sha3(512));
@@ -74,6 +76,12 @@ for (const [name, k] of [['1', 16], ['3', 24], ['5', 32]]) {
     assert.deepEqual(fromSeq(ct), field('ct'), 'ct');
     assert.deepEqual(fromSeq(ss), field('ss'), 'ss');
     assert.deepEqual(fromSeq(kem(L.decapsulate)(sk)(ct)), field('ss'), 'decaps');
+    const forged = Buffer.from(fromSeq(ct));
+    forged[Math.ceil(n / 8) - 1] ^= 0x80;
+    const sigma = createHash('shake256', {outputLength: 32 + k}).update(Buffer.concat([fromSeq(sk), Buffer.from([k])])).digest().subarray(32);
+    const hashPk = createHash('sha3-256').update(Buffer.concat([fromSeq(pk), Buffer.from([1])])).digest();
+    const rejection = createHash('sha3-256').update(Buffer.concat([hashPk, sigma, forged, Buffer.from([3])])).digest();
+    assert.deepEqual(fromSeq(kem(L.decapsulate)(sk)(toSeq(forged))), rejection, 'implicit rejection');
   }
   console.log('HQC-' + name + ' passed ' + records.length + ' KEM vectors');
 }
