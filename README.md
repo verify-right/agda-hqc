@@ -272,7 +272,7 @@ done
 node tests/reference.mjs build/js "$HQC_REF" all 100
 ```
 
-where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). It matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. These comparisons are regression tests; the theorems above do not depend on them.
+where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). It matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. `node tests/kem.mjs build/js "$HQC_REF" all 100` reproduces the KEM known-answer tests (`kats/ref/hqc-*/PQCkemKAT_32.rsp`): public key, secret key, ciphertext, shared secret, and decapsulation to the same secret. The ring products and the concatenated code come from Agda; the DRBG, SHAKE256, SHA3, both samplers and the byte layout are written in the harness, following the reference. These comparisons are regression tests; the theorems above do not depend on them.
 
 ## Provenance
 
