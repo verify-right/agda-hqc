@@ -118,7 +118,8 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
       at = L.lookup triples
       weights : Fin (length triples) → ℕ
       weights i = indicator (shells (suc w′) r (at i))
-      open M.Trials weights (λ i → noise-of (at i)) using (joint; weight; failed; failures; decryption-failure)
+      open M.Trials weights (λ i → noise-of (at i)) public using (joint)
+      open M.Trials weights (λ i → noise-of (at i)) using (weight; failed; failures; decryption-failure)
 
       uniform-sum : total (λ p → indicator (shells (suc w′) r p) * failing p) (elements E3) ≡ E weights (λ i → G (noise-of (at i)))
       uniform-sum = trans (sym (E-list (λ p → indicator (shells (suc w′) r p)) failing (elements E3)))
