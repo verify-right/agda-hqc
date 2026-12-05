@@ -47,6 +47,12 @@ noise-cong : ∀ x y {r₁ r₁′ r₂ r₂′ e e′ : Word n} → r₁ ≗ r�
 noise-cong x y {r₂ = r₂} p₁ p₂ pₑ i =
   cong₂ _xor_ (cong₂ _xor_ (⋆-congˡ x p₂ (keep i)) (⋆-congʳ y p₁ (keep i))) (pₑ (keep i))
 
+-- The noise is also congruent in the keys.
+noise-cong-keys : ∀ {x x′ y y′ : Word n} r₁ r₂ e → x ≗ x′ → y ≗ y′ →
+  noise x y r₁ r₂ e ≗ noise x′ y′ r₁ r₂ e
+noise-cong-keys r₁ r₂ e px py i =
+  cong₂ _xor_ (cong₂ _xor_ (⋆-congʳ r₂ px (keep i)) (⋆-congˡ r₁ py (keep i))) refl
+
 module _ (F : Codeword → Bool) (F-cong : ∀ u v → u ≗ v → F u ≡ F v) (h x y : Word n) (c : Codeword) where
 
   -- F applied to the decryption of the ciphertext made from ((r₁, r₂), e).
