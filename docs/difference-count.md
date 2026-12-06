@@ -61,3 +61,12 @@ and each pair of valid HQC errors. The
 [length-one instance](../src/HQC/KnownKeyGilbertExample.agda) checks the
 construction and theorem. The scan is finite; no efficiency guarantee for
 the construction or decoding algorithm follows.
+
+`HQC.AllKeysGilbert` instead forbids differences between errors from any
+two valid secret keys. Under `w ≤ n` and `wr ≤ n`, it constructs a binary
+linear code with `2^n ≤ |C| C(n,w)^4 C(n,wr)^6` and proves unique correction
+without requiring the decoder to know the key. It uses the same Gilbert
+adapter and the unrestricted difference count. The
+[length-one instance](../src/HQC/AllKeysGilbertExample.agda) checks both
+the size and uniqueness statements. The logarithmic estimate in Lemma 4
+and an efficient decoder remain separate.
