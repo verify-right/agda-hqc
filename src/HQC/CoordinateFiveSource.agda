@@ -212,3 +212,33 @@ scaled-character-bias a₁ b₁ a₂ b₂ r i h₁ h₂ he =
   reorder-final = solve-∀
   embed3 : ∀ a b c → (+ a * + b) * + c ≡ + ((a *ℕ b) *ℕ c)
   embed3 a b c = trans (cong (_* + c) (sym (ZP.pos-* a b))) (sym (ZP.pos-* (a *ℕ b) c))
+
+open import Data.Nat.Base using () renaming (_+_ to _+ℕ_)
+
+-- A natural-number version of the scaled character identity. It is the
+-- denominator-cleared bridge from the actual coordinate count to the bias.
+scaled-count-bias : ∀ a₁ b₁ a₂ b₂ r (i : Fin M.n) →
+  2 *ℕ odd-terms M.n a₁ b₁ ≤ choose M.n b₁ →
+  2 *ℕ odd-terms M.n a₂ b₂ ≤ choose M.n b₂ →
+  2 *ℕ suc r ≤ M.n →
+  let key = (choose M.n a₁ *ℕ choose M.n a₂) *ℕ choose M.n (suc r)
+      total = ((choose M.n a₁ *ℕ choose M.n b₁) *ℕ (choose M.n a₂ *ℕ choose M.n b₂)) *ℕ choose M.n (suc r)
+      hits = count (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r))
+  in key *ℕ numerator M.n a₁ a₂ b₂ b₁ (suc r) +ℕ (2 *ℕ M.n) *ℕ hits ≡ M.n *ℕ total
+scaled-count-bias a₁ b₁ a₂ b₂ r i h₁ h₂ he = ZP.+-injective (trans left
+  (trans (cong (_+ ((+ 2 * + M.n) * + hits)) (sym (scaled-character-bias a₁ b₁ a₂ b₂ r i h₁ h₂ he)))
+    (trans (rearrange (+ M.n) (χ event samples) (+ hits))
+      (trans (cong (+ M.n *_) (χ-count event samples))
+        (trans (cong (λ z → + M.n * + z) (actual-length a₁ b₁ a₂ b₂ (suc r))) (sym (ZP.pos-* M.n total)))))))
+  where
+  samples = A.actual a₁ b₁ a₂ b₂ (suc r)
+  event = λ s → A.actual-word s i
+  hits = count event samples
+  key = (choose M.n a₁ *ℕ choose M.n a₂) *ℕ choose M.n (suc r)
+  num = numerator M.n a₁ a₂ b₂ b₁ (suc r)
+  total = ((choose M.n a₁ *ℕ choose M.n b₁) *ℕ (choose M.n a₂ *ℕ choose M.n b₂)) *ℕ choose M.n (suc r)
+  left : + (key *ℕ num +ℕ (2 *ℕ M.n) *ℕ hits) ≡ + key * + num + ((+ 2 * + M.n) * + hits)
+  left = trans (ZP.pos-+ (key *ℕ num) ((2 *ℕ M.n) *ℕ hits))
+    (cong₂ _+_ (ZP.pos-* key num) (trans (ZP.pos-* (2 *ℕ M.n) hits) (cong (_* + hits) (ZP.pos-* 2 M.n))))
+  rearrange : ∀ n c h → n * c + ((+ 2 * n) * h) ≡ n * (c + + 2 * h)
+  rearrange = solve-∀

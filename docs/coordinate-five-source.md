@@ -45,3 +45,8 @@ The two product-character biases must be nonnegative and `2w ≤ n`; the two
 secret shell sizes and the error shell size remain as multiplicative factors.
 The statement is an exact integer count and does not itself prove a
 probability comparison between different values of `n`.
+
+`scaled-count-bias` turns the character identity into an equality of natural
+numbers: the composite bias numerator times the two secret shell sizes and
+error shell size, plus `2n` times the one-coordinate count, equals `n` times
+the total sample size. It uses the same explicit nonnegativity conditions.
