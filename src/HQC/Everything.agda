@@ -39,6 +39,7 @@ import HQC.ImplementationEncoding
 import HQC.ImplementationLevels
 import HQC.ImplementationRejection
 import HQC.ImplementationSamplers
+import HQC.ImplementationSupports
 import HQC.ImplementationWire
 import HQC.KeyFailure
 import HQC.KeygenSampler
