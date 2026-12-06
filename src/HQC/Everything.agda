@@ -122,3 +122,6 @@ import HQC.PairUnitLaw
 import HQC.PairUnitExample
 
 import HQC.AutocorrelationLaws
+
+import HQC.AutocorrelationMass
+import HQC.AutocorrelationMassExample
