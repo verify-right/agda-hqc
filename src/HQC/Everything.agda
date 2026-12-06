@@ -19,6 +19,7 @@ import HQC.DecodingParameters
 import HQC.EncryptionEvents
 import HQC.EncryptionSampler
 import HQC.ErrorCoordinateExamples
+import HQC.Eprint795Counterexamples
 import HQC.ErrorCoordinates
 import HQC.ErrorSupport
 import HQC.EuclideanKeyEquation

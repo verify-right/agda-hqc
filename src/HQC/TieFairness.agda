@@ -26,7 +26,7 @@ open import Data.Bool.Base using (Bool; true; false; not; _xor_)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; _^_)
 import Data.Nat.Properties as N
 open import Data.Vec.Base using (Vec; []; _∷_; zipWith; replicate)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Nullary.Negation using (¬_)
@@ -271,3 +271,22 @@ module TwoWay {d r} (e : Block d r) (a : Symbol d) (a≢0 : a ≢ 0ˢ)
   -- Exactly 2^d of the 2^(d+1) sent symbols are decoded correctly.
   two-way-tie : tally (λ x → does (decode (e ⊞ encode r x) ≟ x)) ≡ 2 ^ d
   two-way-tie = trans (tally-cong correct-iff) (half a a≢0)
+
+-- A message-independent envelope for inner-decoder failure. If the
+-- decoder returns a wrong symbol for some sent x, then some nonzero symbol
+-- a is at least as close to the error block e as the zero codeword:
+--   decode (e ⊞ c(x)) ≢ x  ⇒  ∃ a ≢ 0. distance e a ≤ distance e 0
+-- (`envelope`). By linearity (`shift`) the event on the right does not
+-- depend on x; it includes every tie. Its probability bounds the
+-- worst-message failure probability of a block, whereas `TwoWay` gives
+-- the exact random-message rate on two-way ties.
+envelope : ∀ {d r} (e : Block d r) (x : Symbol d) → decode (e ⊞ encode r x) ≢ x →
+  Σ (Symbol d) (λ a → a ≢ 0ˢ × distance e a ≤ distance e 0ˢ)
+envelope {r = r} e x wrong = (D ⊕ˢ x) , nonzero , close
+  where
+  D = decode (e ⊞ encode r x)
+  nonzero : D ⊕ˢ x ≢ 0ˢ
+  nonzero z = wrong (trans (sym (⊕-cancel D x)) (trans (cong (_⊕ˢ x) z) (⊕-zeroˡ x)))
+  close : distance e (D ⊕ˢ x) ≤ distance e 0ˢ
+  close = subst₂ _≤_ (shift e x D) (trans (shift e x x) (cong (distance e) (⊕-self x))) (nearest (e ⊞ encode r x) x)
+    where open import Relation.Binary.PropositionalEquality using (subst₂)
