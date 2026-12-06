@@ -44,22 +44,12 @@ _⊕ˢ_ : ∀ {d} → Symbol d → Symbol d → Symbol d
 0ˢ : ∀ {d} → Symbol d
 0ˢ {d} = replicate d false , false
 
-private
-  xor-assoc : ∀ a b c → (a xor b) xor c ≡ a xor (b xor c)
-  xor-assoc false b c = refl
-  xor-assoc true false c = refl
-  xor-assoc true true false = refl
-  xor-assoc true true true = refl
+open import Data.Bool.Properties using (xor-assoc; xor-comm)
 
+private
   xor-self : ∀ a → a xor a ≡ false
   xor-self false = refl
   xor-self true = refl
-
-  xor-comm : ∀ a b → a xor b ≡ b xor a
-  xor-comm false false = refl
-  xor-comm false true = refl
-  xor-comm true false = refl
-  xor-comm true true = refl
 
   xor-false : ∀ a → a xor false ≡ a
   xor-false false = refl
