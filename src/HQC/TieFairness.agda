@@ -45,15 +45,7 @@ _⊕ˢ_ : ∀ {d} → Symbol d → Symbol d → Symbol d
 0ˢ {d} = replicate d false , false
 
 open import Data.Bool.Properties using (xor-assoc; xor-comm)
-
-private
-  xor-self : ∀ a → a xor a ≡ false
-  xor-self false = refl
-  xor-self true = refl
-
-  xor-false : ∀ a → a xor false ≡ a
-  xor-false false = refl
-  xor-false true = refl
+open import Data.Bool.Properties using () renaming (xor-same to xor-self; xor-identityʳ to xor-false)
 
 ⊕-assoc : ∀ {d} (x y z : Symbol d) → (x ⊕ˢ y) ⊕ˢ z ≡ x ⊕ˢ (y ⊕ˢ z)
 ⊕-assoc ([] , b) ([] , c) ([] , e) = cong ([] ,_) (xor-assoc b c e)

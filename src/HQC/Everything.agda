@@ -107,3 +107,7 @@ import HQC.WeightTwoPrime
 import HQC.WeightTwoProducts
 import HQC.WindowConventions
 import HQC.WorstCase
+import HQC.ReedMullerCanonical
+import HQC.ReedMullerReliability
+import HQC.ReliabilityTailExample
+import HQC.ThresholdRS
