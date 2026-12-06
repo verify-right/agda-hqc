@@ -259,6 +259,32 @@ These examples concern the model's exactness at small lengths. They do not estim
 
 The examples refute the statements in the generality in which they are made. They do not test the paper's numerical DFR estimates for its parameter sets.
 
+## Executable implementation
+
+[Implementation.agda](src/HQC/Implementation.agda) is an executable HQC KEM written after the reference code (v5.1.0). SHAKE256, SHA3-256 and SHA3-512 are module parameters. It reuses `SaltedKEM.Transform` (encapsulation, decapsulation with implicit rejection) and the concatenated code. [ImplementationLevels.agda](src/HQC/ImplementationLevels.agda) instantiates it for HQC-1/3/5 with the key-generation fuel of `KeygenSampler`.
+
+Each part of the implementation is proved equal to a specification:
+
+| Reference function | Executable | Specification | Theorem |
+| --- | --- | --- | --- |
+| `vect_generate_random_support1` (y, then x) | `support1`, `keypair` | `KeygenSampler.Candidates.keygen` (`RejectionSampling.Sampler.run`) | `ImplementationSamplers.Keygen.keypair-spec` |
+| `barrett_reduce` | `_%_` | `Barrett.barrett` | `ImplementationBarrett.Level.candidates` |
+| `vect_generate_random_support2` | `support2` | `FloydLemire.sample` | `ImplementationSamplers.Encryption.support2-spec` |
+| sampler outputs | lists of positions | membership words | `ImplementationSupports` (`keypair-supports`, `support2-supports`, `expand-member`) |
+| `vect_mul` | `multiply` (rotations) | `Sparse.multiplyAt`, `PKE.Core._⋆_` | `ImplementationCorrect.multiply-spec`, `ImplementationPKE.product-spec` |
+| code word layout | `toWire`, `fromWire` | `Concatenated.Family.wire` with `wireBit` | `ImplementationWire.Layout` (`toWire-spec`, `fromWire-spec`, `fromWire-toWire`) |
+| `hqc_*_to_string`, `_from_string` | `serialize`, `parse`, `publicKey`, `parsePublic` | round trips | `ImplementationEncoding.LayoutProperties` (`parse-serialize`, `parsePublic-publicKey`, `serialize-parse`) |
+| ciphertext comparison | `equal` | `_≡_` | `Implementation.Level.same`, `sound` |
+| `hqc_pke_decrypt` ∘ `hqc_pke_encrypt` | `decrypt`, `encrypt` | `PKE.Core.unmask`, `encryptWord`, `residual` | `ImplementationPKE.Words′.decrypt-spec`, `decrypt-noise` |
+
+[ImplementationEndToEnd.agda](src/HQC/ImplementationEndToEnd.agda) composes these. `keygen-correct`: when `keygenPKE` returns (ek, y), the executable key pair (y, x) is the one `keypair-spec` relates to the specification sampler, and for every message m and seed θ, `decrypt y (encrypt ek m θ)` equals `decode (encode m ⊕ noise X Y R₁ R₂ E)`. Here X, Y, R₁, R₂ and E are the words of the sampled supports. So the executable decrypts correctly exactly when the specification decoder corrects the noise. Then the conditional failure bounds of [KeyFailure.agda](src/HQC/KeyFailure.agda) apply. [ImplementationEndToEndLevels.agda](src/HQC/ImplementationEndToEndLevels.agda) checks the parameter conditions for HQC-1/3/5.
+
+Assumptions of the end-to-end theorem: SHAKE256 returns the requested number of bytes, and SHA3-512 returns 64 bytes. Results about distributions additionally assume that the hash outputs are uniform and independent. Key generation that runs out of fuel returns `nothing`; `KeygenSampler.hqc1/3/5-fuel` bound the probability. No theorem here proves unconditional decryption correctness, a numerical failure rate, IND-CCA security or constant-time execution.
+
+Malformed ciphertexts ([ImplementationRejection.agda](src/HQC/ImplementationRejection.agda)): re-encryption always gives a canonical string of |u| + |v| bytes (`encrypt-canonical`, `encrypt-length`). So a body of another length (`rejects-length`), a body with a nonzero padding bit (`rejects-noncanonical`), and any body that no message and coins produce (`Implementation.Level.rejects-outside`) decapsulate to the implicit-rejection key.
+
+The JavaScript backend evaluates strictly, which requires the following forms. A list type of its own (`Seq`) avoids array copies. `with` replaces `if_then_else_`, which evaluates both branches. `deduplicate′` and `value` avoid duplicated `where`/`let` computations, and Boolean comparisons replace standard-library decision procedures. Each is definitional or proved equal to the form it replaces (`deduplicate′-spec`, `value-number`, `sameBits-sound`).
+
 ## Verification
 
 ```sh
@@ -276,14 +302,14 @@ done
 node tests/reference.mjs build/js "$HQC_REF" all 100
 ```
 
-where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). It matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. [Implementation.agda](src/HQC/Implementation.agda) is an executable KEM that follows the reference code. It reuses `SaltedKEM.Transform` (encapsulation and decapsulation with implicit rejection), the concatenated code and `FloydSupport.deduplicate` (`deduplicate′-spec`). It adds the sparse-by-dense product, both samplers, byte packing and the wire layout. SHAKE256, SHA3-256 and SHA3-512 are module parameters. [ImplementationLevels.agda](src/HQC/ImplementationLevels.agda) instantiates it for HQC-1/3/5, with key-generation fuel from `KeygenSampler`. Compile it as above (entry `src/HQC/ImplementationLevels.agda`) and run
+where `HQC_REF` is a checkout of the [v5.1.0 tag](https://gitlab.com/pqc-hqc/hqc/-/tree/v5.1.0). It matched all 2,400 published Reed–Solomon vectors (800 per level) and three expanded PKE traces. Compile [ImplementationLevels.agda](src/HQC/ImplementationLevels.agda) as above and run
 
 ```sh
 ulimit -s unlimited
-node --stack-size=500000 tests/kem.mjs build/js "$HQC_REF" all 10
+node --stack-size=500000 --max-semi-space-size=256 tests/kem.mjs build/js "$HQC_REF" all 100 10
 ```
 
-The script supplies the hash functions and the NIST DRBG that produces seeds, messages and salts. For each known-answer vector (`kats/ref/hqc-*/PQCkemKAT_32.rsp`) it checks the public key, secret key, ciphertext and shared secret, and that decapsulation returns the shared secret. One vector takes about 20 s, 95 s and 180 s at HQC-1, HQC-3 and HQC-5.
+The script supplies only SHAKE256, SHA3-256, SHA3-512 and the NIST DRBG that produces seeds, messages and salts; everything else runs in the compiled Agda KEM. For each known-answer vector (`kats/ref/hqc-*/PQCkemKAT_32.rsp`) it checks the public key, secret key, ciphertext and shared secret, and that decapsulation returns the shared secret. For the first 10 vectors per level it also checks that decapsulation returns the implicit-rejection key for a ciphertext with a padding bit flipped, with a bit of v flipped, and one byte too short or too long.
 
 These comparisons are regression tests; the theorems above do not depend on them.
 
