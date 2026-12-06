@@ -58,6 +58,8 @@ import HQC.Model2Weights
 import HQC.Moments
 import HQC.Multipliers
 import HQC.MultipliersPrime
+import HQC.NoiseCharacters
+import HQC.NoiseCharactersExample
 import HQC.NoiseMoments
 import HQC.NoiseMomentsExamples
 import HQC.NoiseMomentsPrime
