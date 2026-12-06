@@ -106,3 +106,45 @@ five-source-count a₁ b₁ a₂ b₂ r i = trans
     (sym (five-source-character a₁ b₁ a₂ b₂ r i)))
   (trans (χ-count (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)))
     (cong +_ (actual-length a₁ b₁ a₂ b₂ (suc r))))
+
+open import Data.Nat.Base using (zero; _≤_; _<_)
+import Data.Nat.Properties as NP
+open import Data.List.Base using (List; []; _∷_; lookup)
+open import Data.Product.Base using (Σ; _,_; proj₁; proj₂)
+open import Relation.Binary.PropositionalEquality using (refl; subst)
+open import Probability.HypergeometricInverse using (choose-positive)
+import Probability.ConditionalList as CL
+import Probability.Rational as R
+import Data.Rational.Base as Q
+
+-- A positive length gives a nonempty view of an arbitrary list.
+list-view : ∀ {A : Set} (xs : List A) → 0 < length xs →
+  Σ A (λ x → Σ (List A) (λ rest → xs ≡ x ∷ rest))
+list-view [] ()
+list-view (x ∷ xs) _ = x , xs , refl
+
+module UniformSample (a₁ b₁ a₂ b₂ r : ℕ)
+  (ha₁ : a₁ ≤ M.n) (hb₁ : b₁ ≤ M.n) (ha₂ : a₂ ≤ M.n) (hb₂ : b₂ ≤ M.n) (he : suc r ≤ M.n) where
+
+  samples = A.actual a₁ b₁ a₂ b₂ (suc r)
+  size = ((choose M.n a₁ *ℕ choose M.n b₁) *ℕ (choose M.n a₂ *ℕ choose M.n b₂)) *ℕ choose M.n (suc r)
+  size-positive : 0 < size
+  size-positive = NP.*-mono-<
+    (NP.*-mono-< (NP.*-mono-< (choose-positive M.n a₁ ha₁) (choose-positive M.n b₁ hb₁))
+      (NP.*-mono-< (choose-positive M.n a₂ ha₂) (choose-positive M.n b₂ hb₂)))
+    (choose-positive M.n (suc r) he)
+  view = list-view samples (subst (0 <_) (sym (actual-length a₁ b₁ a₂ b₂ (suc r))) size-positive)
+  first = proj₁ view
+  rest = proj₁ (proj₂ view)
+  enumeration = proj₂ (proj₂ view)
+  distribution = R.uniform (length rest)
+
+  -- This is the normalized law of a uniformly chosen source tuple.
+  probability-count : ∀ (i : Fin M.n) →
+    R.Pr (R.weights distribution) (λ j → A.actual-word (lookup (first ∷ rest) j) i) Q.* R.ofℕ size ≡
+      R.ofℕ (count (λ s → A.actual-word s i) samples)
+  probability-count i = trans
+    (cong (R.Pr (R.weights distribution) (λ j → A.actual-word (lookup (first ∷ rest) j) i) Q.*_)
+      (cong R.ofℕ (trans (sym (actual-length a₁ b₁ a₂ b₂ (suc r))) (cong length enumeration))))
+    (trans (CL.uniform-count first rest (λ s → A.actual-word s i))
+      (sym (cong R.ofℕ (cong (count (λ s → A.actual-word s i)) enumeration))))

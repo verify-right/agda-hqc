@@ -25,3 +25,11 @@ binomial shell sizes. `five-source-count` states that the signed count plus
 twice the number of one-coordinates equals that total. The identity requires
 no division and remains valid if a weight describes an empty shell. To read
 it as a probability, the total sample count must be nonzero.
+
+`UniformSample` constructs a normalized uniform distribution on the five
+source lists when each requested weight is at most `n` and the error weight
+is positive. `probability-count` proves that its coordinate probability
+multiplied by the product of the five shell sizes is the number of
+one-coordinate outcomes. In the one-coordinate example that probability is
+one. Combining this rational identity with the integer character formula
+requires an integer-to-rational arithmetic bridge.
