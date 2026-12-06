@@ -33,6 +33,7 @@ import HQC.InterpolationExamples
 import HQC.KeyEquation
 import HQC.KeygenRejection
 import HQC.Implementation
+import HQC.ImplementationBarrett
 import HQC.ImplementationCorrect
 import HQC.ImplementationEncoding
 import HQC.ImplementationLevels
