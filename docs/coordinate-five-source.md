@@ -66,3 +66,13 @@ weight `w`. It composes the normalized identity with the guarded
 cross-product theorem. The coordinates chosen at the two lengths may differ.
 This is a one-coordinate statement; it does not establish a block decoding
 failure rate or independence of coordinates.
+
+`CoordinateRedistribution.Result.decreasing` proves one redistribution step
+for the same normalized law. With equal secret weights `A`, equal product
+weights `B ≥ 2`, and positive error weight `W`, it compares `(B,W)` with
+`(B−1,W+2)`. It requires `2AB < n`, `2(W+2) ≤ n`, and the polynomial
+guard stated by `Probability.Redistribution.step`. These conditions imply
+the shell-validity and bias-nonnegativity premises used by the probability
+identity. The guard remains an assumption; the theorem does not prove that
+the paper's stated hypotheses imply it or that a full sequence of steps is
+valid.
