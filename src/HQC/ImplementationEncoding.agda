@@ -26,7 +26,7 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Relation.Nullary.Decidable using (yes; no)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import HQC.Byte using (Byte; number)
-open import HQC.Implementation using (Seq; Bits; Bytes; []; _∷_; _++_; take; drop; pad; fromVec; bits; bytes; littleEndian; numbers; module Layouts)
+open import HQC.Implementation using (Seq; Bits; Bytes; []; _∷_; _++_; take; drop; pad; fromVec; bits; bytes; value; value-number; littleEndian; numbers; module Layouts)
 open import HQC.SeqProperties using (at; length; at-take; at-drop; length-take; length-drop; at-++ˡ; at-++ʳ; length-++)
 open import HQC.ImplementationWire using (at-fromVec; length-fromVec; lookup-pad)
 
@@ -209,7 +209,7 @@ number-below {suc m} (true ∷ bs) = subst (suc (number bs + number bs) <_) (sym
 
 littleEndian-below : ∀ bs → littleEndian bs < 2 ^ (8 * length bs)
 littleEndian-below [] = s≤s z≤n
-littleEndian-below (b ∷ bs) = NP.<-≤-trans (NP.+-monoˡ-< (256 * littleEndian bs) (number-below b))
+littleEndian-below (b ∷ bs) = NP.<-≤-trans (NP.+-monoˡ-< (256 * littleEndian bs) (subst (_< 2 ^ 8) (sym (value-number b)) (number-below b)))
   (subst (_≤ 2 ^ (8 * suc (length bs))) (NP.*-suc 256 (littleEndian bs))
     (subst (256 * suc (littleEndian bs) ≤_) (sym (trans (cong (2 ^_) (NP.*-suc 8 (length bs))) (NP.^-distribˡ-+-* 2 8 (8 * length bs))))
       (NP.*-monoʳ-≤ 256 (littleEndian-below bs))))

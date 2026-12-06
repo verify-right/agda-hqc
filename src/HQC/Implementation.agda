@@ -28,6 +28,7 @@ open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
 open import Data.Maybe.Base using (Maybe; just; nothing)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂)
+open import Data.Nat.Properties using (+-identityʳ)
 open import HQC.Byte using (Byte; byte; number; lowBits)
 import HQC.SaltedKEM as KEM
 import HQC.Concatenated as C
@@ -90,10 +91,23 @@ bytes : ℕ → Bits → Bytes
 bytes zero bs = []
 bytes (suc c) bs = pad 8 false bs ∷ bytes c (drop 8 bs)
 
+-- `HQC.Byte.number` with one recursive call: the JavaScript backend
+-- duplicates the `let` of `number`, which makes it exponential there
+-- (`value-number`).
+value : ∀ {m} → Vec Bool m → ℕ
+value [] = 0
+value (false ∷ bs) = 2 * value bs
+value (true ∷ bs) = suc (2 * value bs)
+
+value-number : ∀ {m} (bs : Vec Bool m) → value bs ≡ number bs
+value-number [] = refl
+value-number (false ∷ bs) rewrite value-number bs = cong (number bs +_) (+-identityʳ (number bs))
+value-number (true ∷ bs) rewrite value-number bs = cong (λ k → suc (number bs + k)) (+-identityʳ (number bs))
+
 -- Little-endian numbers of c bytes each.
 littleEndian : Bytes → ℕ
 littleEndian [] = 0
-littleEndian (b ∷ bs) = number b + 256 * littleEndian bs
+littleEndian (b ∷ bs) = value b + 256 * littleEndian bs
 
 numbers : ℕ → ℕ → Bytes → List ℕ
 numbers c zero bs = []
