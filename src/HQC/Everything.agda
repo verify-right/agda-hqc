@@ -115,3 +115,5 @@ import HQC.ThresholdRS
 import HQC.CompressionBounds
 
 import HQC.CoordinateBias
+
+import HQC.CoordinateNoiseBias
