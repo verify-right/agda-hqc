@@ -33,3 +33,8 @@ multiplied by the product of the five shell sizes is the number of
 one-coordinate outcomes. In the one-coordinate example that probability is
 one. Combining this rational identity with the integer character formula
 requires an integer-to-rational arithmetic bridge.
+
+`error-scaled-bias` connects the error factor to the form used by the
+monotonicity theorem: when `2w ≤ n`, multiplying its character by `n` gives
+`(n − 2w) C(n,w)`. The proof uses binomial absorption and keeps the
+nonnegativity condition needed for natural subtraction explicit.

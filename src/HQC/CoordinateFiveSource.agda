@@ -148,3 +148,28 @@ module UniformSample (a₁ b₁ a₂ b₂ r : ℕ)
       (cong R.ofℕ (trans (sym (actual-length a₁ b₁ a₂ b₂ (suc r))) (cong length enumeration))))
     (trans (CL.uniform-count first rest (λ s → A.actual-word s i))
       (sym (cong R.ofℕ (cong (count (λ s → A.actual-word s i)) enumeration))))
+
+open import Data.Nat.Base using (_∸_)
+import Data.Integer.Properties as ZP
+open import Probability.FixedWeight using (absorption)
+
+-- Binomial absorption rewrites the fixed-weight error character in the
+-- `(n − 2w)/n` form used by the parity-bias monotonicity theorem.
+error-scaled-bias : ∀ r (i : Fin M.n) → 2 *ℕ suc r ≤ M.n →
+  + M.n * χ (λ e → e i) (M.fixed (suc r)) ≡
+    + (M.n ∸ (2 *ℕ suc r)) * + choose M.n (suc r)
+error-scaled-bias r i bound = trans (cong (+ M.n *_) (error-character r i))
+  (trans (algebra₁ (+ M.n) (+ choose M.n (suc r)) (+ choose predN r))
+    (trans (cong (λ z → + M.n * + choose M.n (suc r) - + 2 * z) (sym absorptionℤ))
+      (trans (algebra₂ (+ M.n) (+ suc r) (+ choose M.n (suc r)))
+        (cong (_* + choose M.n (suc r)) difference))))
+  where
+  absorptionℤ : + suc r * + choose M.n (suc r) ≡ + M.n * + choose predN r
+  absorptionℤ = trans (sym (ZP.pos-* (suc r) (choose M.n (suc r))))
+    (trans (cong +_ (absorption predN r)) (ZP.pos-* M.n (choose predN r)))
+  algebra₁ : ∀ n c d → n * (c - + 2 * d) ≡ n * c - + 2 * (n * d)
+  algebra₁ = solve-∀
+  algebra₂ : ∀ n e c → n * c - + 2 * (e * c) ≡ (n - + 2 * e) * c
+  algebra₂ = solve-∀
+  difference : + M.n - + 2 * + suc r ≡ + (M.n ∸ (2 *ℕ suc r))
+  difference = trans (cong (+ M.n -_) (sym (ZP.pos-* 2 (suc r)))) (ZP.⊖-≥ bound)
