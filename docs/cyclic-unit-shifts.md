@@ -34,7 +34,11 @@ around the cycle, a permutation for every shift. For the six-cycle with ones
 at positions 0 and 2, both shifts 2 and 4 have autocorrelation 1. These facts
 and the nonunit example are checked in
 [AutocorrelationLaws.agda](../src/HQC/AutocorrelationLaws.agda) and
-[PairUnitExample.agda](../src/HQC/PairUnitExample.agda). This distinction matches the
+[PairUnitExample.agda](../src/HQC/PairUnitExample.agda). The sum of
+autocorrelations over all shifts is the square of the word weight, because
+each ordered pair of ones has one difference.
+[AutocorrelationMass.agda](../src/HQC/AutocorrelationMass.agda) proves this
+by reindexing sums and reuses the existing weight-square identity. This distinction matches the
 unit condition in Sendrier and Vasseur, [Proposition 2](https://eprint.iacr.org/2020/1232).
 
 **Exercise.** On the six-cycle, find another unit shift and its inverse. For
