@@ -37,6 +37,7 @@ import HQC.ImplementationBarrett
 import HQC.ImplementationCorrect
 import HQC.ImplementationEncoding
 import HQC.ImplementationLevels
+import HQC.ImplementationPKE
 import HQC.ImplementationRejection
 import HQC.ImplementationSamplers
 import HQC.ImplementationSupports
