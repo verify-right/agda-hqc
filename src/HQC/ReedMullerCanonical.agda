@@ -154,3 +154,66 @@ module Translation {d r} (e : Block d (suc r)) (x : Symbol d) where
   equivariant : Y.decode ≡ E.decode ⊕ˢ x
   equivariant = trans (sym (⊕-cancel Y.decode x)) (cong (_⊕ˢ x)
     (rank-injective (samples e) _ _ (proj₂ (TotalOrder.antisym order low (E.minimal _)))))
+
+-- The tree visits the left half, then the right half. Within a leaf it
+-- visits all copies in vector order. This compares the full residuals.
+module ResidualOrder where
+  open import Data.Nat.Base using (_<_; s≤s)
+  open import Data.Empty using (⊥)
+  open import Data.Sum.Base using (_⊎_)
+  open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
+  open import Data.Vec.Relation.Binary.Lex.Core {A = Bool} using () renaming (Lex to VectorOrder; this to first-difference)
+
+  Before : ∀ {d r} → Block d r → Block d r → Set
+  Before (leaf xs) (leaf ys) = VectorOrder ⊥ _≡_ (λ a b → bit a < bit b) xs ys
+  Before (fork l r) (fork u v) = Before l u ⊎ (l ≡ u × Before r v)
+
+  residual : ∀ {d r} (w : Block d r) → Symbol d → Block d r
+  residual {r = r} w a = w ⊞ RM.encode r a
+
+  private
+    at-first : ∀ {d r} (u v : Block d (suc r)) → bit (first u) < bit (first v) → Before u v
+    at-first (leaf (_ ∷ _)) (leaf (_ ∷ _)) h = first-difference h refl
+    at-first (fork l _) (fork u _) h = inj₁ (at-first l u h)
+
+    low : ∀ k b → 2 * k ≤ extend k b
+    low k false = N.≤-refl
+    low k true = N.n≤1+n _
+
+    high : ∀ k b → extend k b < 2 * suc k
+    high k false = subst (extend k false <_) (sym (N.*-suc 2 k)) (N.n≤1+n _)
+    high k true = subst (extend k true <_) (sym (N.*-suc 2 k)) N.≤-refl
+
+    last-bit : ∀ k a b → extend k a < extend k b → bit a < bit b
+    last-bit k false true _ = N.≤-refl
+    last-bit k false false p = ⊥-elim (N.<-irrefl refl p)
+    last-bit k true true p = ⊥-elim (N.<-irrefl refl p)
+    last-bit k true false p = ⊥-elim (N.<⇒≱ p (low k true))
+
+    digits : ∀ k j a b → extend k a < extend j b → (k < j) ⊎ (k ≡ j × bit a < bit b)
+    digits k j a b p with N.<-cmp k j
+    ... | tri< h _ _ = inj₁ h
+    ... | tri≈ _ refl _ = inj₂ (refl , last-bit k a b p)
+    ... | tri> _ _ h = ⊥-elim (N.<⇒≱ p (N.<⇒≤ (N.<-≤-trans (high j b)
+      (N.≤-trans (N.*-monoʳ-≤ 2 h) (low k a)))))
+
+  rank-before : ∀ {d r} (w : Block d (suc r)) a b →
+    rank (samples w) a < rank (samples w) b → Before (residual w a) (residual w b)
+  rank-before (leaf (x ∷ xs)) ([] , a) ([] , b) lt = first-difference lt refl
+  rank-before (fork l r) (h ∷ u , a) (k ∷ v , b) lt with
+    digits (rank (samples l) (u , a)) (rank (samples l) (v , b)) (first r xor phase h a) (first r xor phase k b) lt
+  ... | inj₁ prefix = inj₁ (rank-before l (u , a) (v , b) prefix)
+  ... | inj₂ (eq , last) with rank-injective (samples l) (u , a) (v , b) eq
+  ...   | refl = inj₂ (refl , at-first (residual r (u , phase h a)) (residual r (u , phase k a))
+    (subst₂ _<_ (sym (cong bit (first-shift r u (phase h a)))) (sym (cong bit (first-shift r u (phase k a)))) last))
+
+  -- Every equal-distance competitor has the same label or a later
+  -- residual in full coordinate order.
+  least-on-ties : ∀ {d r} (w : Block d (suc r)) b → let a = Decision.decode w in
+    RM.distance w a ≡ RM.distance w b → a ≡ b ⊎ Before (residual w a) (residual w b)
+  least-on-ties w b same with Decision.minimal w b
+  ... | inj₁ (_ , ne) = ⊥-elim (ne (trans (RM.spectrum-distance w (Decision.decode w)) (trans same (sym (RM.spectrum-distance w b)))))
+  ... | inj₂ (_ , le) with N.<-cmp (rank (samples w) (Decision.decode w)) (rank (samples w) b)
+  ...   | tri< h _ _ = inj₂ (rank-before w _ b h)
+  ...   | tri≈ _ eq _ = inj₁ (rank-injective (samples w) _ b eq)
+  ...   | tri> _ _ gt = ⊥-elim (N.≤⇒≯ le gt)
