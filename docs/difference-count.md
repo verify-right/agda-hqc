@@ -24,3 +24,12 @@ This formalizes the component-count step of Lemma 4 of
 the subsequent logarithmic dimension estimate or a numerical decoding
 failure rate. The search defining `image` is finite and can be expensive;
 the theorem makes no efficiency claim.
+
+If the two errors use the same secret words, only two secret choices and
+six ephemeral or error choices are needed. `HQC.SameKeyDifferenceCount`
+constructs this image and proves the preliminary bound
+`C(n,w)^2 · C(n,wr)^6`. Its `contained` theorem proves that every such
+difference also belongs to the unrestricted image. The
+[example](../src/HQC/SameKeyDifferenceExample.agda) checks both membership
+and inclusion for zero-weight words of length one. This count does not yet
+use the smaller difference shells in the paper's Theorem 1.
