@@ -13,7 +13,7 @@ import Data.Nat.Properties as NP
 open import Data.Bool.Base using (Bool)
 open import Data.Fin.Base as F using (Fin; toℕ)
 import Data.Fin.Properties as FP
-open import Data.Product.Base using (_,_)
+open import Data.Product.Base using (Σ; _,_)
 open import Relation.Nullary.Negation using (¬_)
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; cong; trans; sym; subst)
 open import Probability.FixedWeight using (weight; vectors; count)
@@ -26,9 +26,14 @@ private
   nonzero : ∀ (d : Fin n) → d ≢ F.zero → ¬ (toℕ d % n ≡ 0 % n)
   nonzero d d≢0 e = d≢0 (FP.toℕ-injective (trans (sym (Cyclic.small d)) e))
 
+-- Every nonzero shift has an explicitly computable modular inverse.
+unit-inverse : ∀ (d : Fin n) → d ≢ F.zero → Σ ℕ (λ v → (v * toℕ d) % n ≡ 1 % n)
+unit-inverse d d≢0 with Field.nonzero-inverse (toℕ d) (nonzero d d≢0)
+... | v , inverse = v , trans (cong (_% n) (NP.*-comm v (toℕ d))) inverse
+
 prime-law : ∀ (d : Fin n) → d ≢ F.zero → ∀ (q : ℕ → ℕ → Bool) →
   count (λ x → q (weight x) (autocorrelation d x)) (vectors n) ≡ count (λ x → q (weight x) (autocorrelation (Cyclic.wrap 1) x)) (vectors n)
-prime-law d d≢0 q with Field.nonzero-inverse (toℕ d) (nonzero d d≢0)
+prime-law d d≢0 q with unit-inverse d d≢0
 ... | v , inverse =
   subst (λ e → count (λ x → q (weight x) (autocorrelation e x)) (vectors n) ≡ _) (Cyclic.eta d)
-        (unit-law (toℕ d) v (trans (cong (_% n) (NP.*-comm v (toℕ d))) inverse) q)
+        (unit-law (toℕ d) v inverse q)

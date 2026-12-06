@@ -117,3 +117,6 @@ import HQC.CompressionBounds
 import HQC.CoordinateBias
 
 import HQC.CoordinateNoiseBias
+
+import HQC.PairUnitLaw
+import HQC.PairUnitExample

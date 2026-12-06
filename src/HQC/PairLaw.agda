@@ -16,26 +16,22 @@ open import Data.Nat.Base using (zero; _+_; _*_; _∸_; _≡ᵇ_; _≤_; z≤n; 
 import Data.Nat.Properties as NP
 open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_)
 open import Data.Fin.Base as F using (Fin)
-open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Probability.FixedWeight using (Vector; weight; vectors; count; count-cong; choose; total; upto)
 open import Probability.WordMoments using (by-value)
 import Fourier.CyclicGroup (suc k) as Cyclic
-open import HQC.Runs (suc k) using (n; autocorrelation; ends; split)
-open import HQC.MultipliersPrime k prime using (prime-law)
+open import HQC.Runs (suc k) using (n; autocorrelation; ends; split; ends-minus)
+open import HQC.MultipliersPrime k prime using (unit-inverse)
+open import HQC.PairUnitLaw k using (ends-unit-law)
+open import Data.Product.Base using (_,_)
 open import HQC.RunCount k using (Shape; run-count)
-
-private
-  ends-minus : ∀ d x → ends d x ≡ weight x ∸ autocorrelation d x
-  ends-minus d x = sym (trans (cong (_∸ autocorrelation d x) (split d x)) (NP.m+n∸m≡n (autocorrelation d x) (ends d x)))
-
-  test : ℕ → ℕ → ℕ → ℕ → Bool
-  test W B w a = (w ≡ᵇ W) ∧ (w ∸ a ≡ᵇ B)
 
 ends-law : ∀ (d : Fin n) → d ≢ F.zero → ∀ W B →
   count (λ x → (weight x ≡ᵇ W) ∧ (ends d x ≡ᵇ B)) (vectors n) ≡ count (Shape W B) (vectors n)
-ends-law d d≢0 W B = trans (count-cong (λ x → cong (λ e → (weight x ≡ᵇ W) ∧ (e ≡ᵇ B)) (ends-minus d x)) (vectors n))
-  (trans (prime-law d d≢0 (test W B))
-         (count-cong (λ x → cong (λ e → (weight x ≡ᵇ W) ∧ (e ≡ᵇ B)) (sym (ends-minus (Cyclic.wrap 1) x))) (vectors n)))
+ends-law d d≢0 W B with unit-inverse d d≢0
+... | v , inverse = subst
+  (λ shift → count (λ x → (weight x ≡ᵇ W) ∧ (ends shift x ≡ᵇ B)) (vectors n) ≡ count (Shape W B) (vectors n))
+  (Cyclic.eta d) (ends-unit-law (F.toℕ d) v inverse W B)
 
 pair-count : ∀ (d : Fin n) → d ≢ F.zero → ∀ w r b → k ≡ w + r →
   suc b * count (λ x → (weight x ≡ᵇ suc w) ∧ (ends d x ≡ᵇ suc b)) (vectors n) ≡ n * (choose w b * choose r b)

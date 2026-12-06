@@ -15,7 +15,7 @@
 open import Data.Nat.Base using (ℕ; suc)
 module HQC.Runs (predN : ℕ) where
 
-open import Data.Nat.Base using (_+_; zero)
+open import Data.Nat.Base using (_+_; _∸_; zero)
 open import Data.Bool.Base using (Bool; true; false; not; _∧_; if_then_else_)
 open import Data.Fin.Base as F using (Fin)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong₂; trans; sym)
@@ -49,3 +49,8 @@ private
 -- |x| = A(d) + E(d).
 split : ∀ d (x : Vector n) → weight x ≡ autocorrelation d x + ends d x
 split d x = weight-split x (λ t → x (t ⊕ d))
+
+-- Endpoints are the ones not paired with another one under the shift.
+ends-minus : ∀ d (x : Vector n) → ends d x ≡ weight x ∸ autocorrelation d x
+ends-minus d x = sym (trans (cong (_∸ autocorrelation d x) (split d x))
+  (NP.m+n∸m≡n (autocorrelation d x) (ends d x)))
