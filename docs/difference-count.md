@@ -1,0 +1,26 @@
+# Counting HQC error differences
+
+How many distinct differences can arise from two HQC error words? Each error
+is determined by two secret words of weight `w` and three ephemeral or error
+words of weight `wr`. A pair of errors therefore uses four words of weight
+`w` and six of weight `wr`. Some choices may give the same difference, so
+the number of distinct differences is at most
+
+```text
+C(n,w)^4 · C(n,wr)^6.
+```
+
+`HQC.DifferenceCount.difference` computes the XOR of two unprojected noise
+words using the existing HQC noise definition. `image` decides whether a
+word is produced by a valid component tuple; `covered` and `complete` show
+both directions of that interpretation. `lemma-4-count` proves the bound
+above. It uses finite tuple image counting, then the existing fixed-weight
+binomial count for each component. The
+[length-one example](../src/HQC/DifferenceCountExample.agda) checks that
+zero-weight components give exactly one difference.
+
+This formalizes the component-count step of Lemma 4 of
+[*HQC Beyond the BSC*](https://eprint.iacr.org/2025/648). It does not prove
+the subsequent logarithmic dimension estimate or a numerical decoding
+failure rate. The search defining `image` is finite and can be expensive;
+the theorem makes no efficiency claim.

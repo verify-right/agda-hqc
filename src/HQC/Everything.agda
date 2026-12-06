@@ -128,3 +128,4 @@ import HQC.AutocorrelationMassExample
 
 import HQC.Antipodal
 import HQC.AntipodalExample
+import HQC.DifferenceCountExample
