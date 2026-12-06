@@ -1,0 +1,76 @@
+{-# OPTIONS --safe --without-K #-}
+-- One-coordinate character of the actual five-source HQC noise.
+-- Related: Lemma 2 of https://eprint.iacr.org/2026/461.
+open import Data.Nat.Base using (ℕ; suc)
+module HQC.CoordinateFiveSource (predN : ℕ) where
+
+open import Data.Fin.Base using (Fin)
+open import Data.Bool.Base using (_xor_)
+open import Data.Product.Base using (proj₁; proj₂)
+open import Data.List.Base using (cartesianProduct)
+open import Data.Integer.Base using (+_; _*_; _-_)
+open import Probability.FixedWeight using (choose)
+open import Probability.WordMoments using (odd-count)
+open import Relation.Binary.PropositionalEquality using (_≡_; sym; trans; cong; cong₂)
+open import Probability.Characters using (χ; xor-character)
+import HQC.NoiseMoments predN as M
+import HQC.RotationLaw predN as A
+
+-- The first two product terms and the unrotated error are independently
+-- enumerated; no independence between noise coordinates is assumed.
+character-factor : ∀ a₁ b₁ a₂ b₂ b₃ (i : Fin (suc predN)) →
+  χ (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ b₃) ≡
+    (χ (λ s → M.term s i) (M.pairs a₁ b₁) * χ (λ s → M.term s i) (M.pairs a₂ b₂)) *
+      χ (λ e → e i) (M.fixed b₃)
+character-factor a₁ b₁ a₂ b₂ b₃ i =
+  trans (xor-character (λ s → M.term (proj₁ s) i xor M.term (proj₂ s) i)
+    (λ e → e i) (cartesianProduct (M.pairs a₁ b₁) (M.pairs a₂ b₂)) (M.fixed b₃))
+    (cong (_* χ (λ e → e i) (M.fixed b₃))
+      (xor-character (λ s → M.term s i) (λ s → M.term s i) (M.pairs a₁ b₁) (M.pairs a₂ b₂)))
+
+-- Both product-source factors are the already established fixed-weight
+-- hypergeometric characters, including the average over each secret key.
+product-characters : ∀ a₁ b₁ a₂ b₂ b₃ (i : Fin (suc predN)) →
+  χ (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ b₃) ≡
+    ((+ choose M.n a₁ *
+      (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)) *
+     (+ choose M.n a₂ *
+      (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂))) *
+      χ (λ e → e i) (M.fixed b₃)
+product-characters a₁ b₁ a₂ b₂ b₃ i = trans (character-factor a₁ b₁ a₂ b₂ b₃ i)
+  (cong (λ z → z * χ (λ e → e i) (M.fixed b₃)) (cong₂ _*_ (M.term-single a₁ b₁ i) (M.term-single a₂ b₂ i)))
+
+open import Data.Nat.Base using (_≡ᵇ_)
+open import Data.Integer.Base using (_+_)
+open import Data.Integer.Tactic.RingSolver using (solve-∀)
+open import Data.List.Base using (length)
+open import Probability.FixedWeight using (weight; vectors; count; fixed-weight-count)
+open import Probability.Characters using (χ-count; length-filterᵇ; count-filterᵇ)
+open import Probability.ConditionalParityPermutation using (forced-any-total)
+
+-- A weight-(r+1) error word contains a given coordinate in C(n-1,r)
+-- cases. This uses the finite fixed-weight law, not Bernoulli coordinates.
+error-character : ∀ r (i : Fin (suc predN)) →
+  χ (λ e → e i) (M.fixed (suc r)) ≡ + choose M.n (suc r) - + 2 * + choose predN r
+error-character r i = trans (χ-by-count (λ e → e i) (M.fixed (suc r)))
+  (cong₂ (λ size hits → + size - + 2 * + hits)
+    (trans (length-filterᵇ (λ e → weight e ≡ᵇ suc r) (vectors M.n)) (fixed-weight-count M.n (suc r)))
+    (trans (count-filterᵇ (λ e → weight e ≡ᵇ suc r) (λ e → e i) (vectors M.n)) (forced-any-total i r)))
+  where
+  χ-by-count : ∀ {A : Set} (p : A → Data.Bool.Base.Bool) xs →
+    χ p xs ≡ + length xs - + 2 * + count p xs
+  χ-by-count p xs = trans (sym (cancel (χ p xs) (+ 2 * + count p xs)))
+    (cong (_- + 2 * + count p xs) (χ-count p xs))
+    where
+    cancel : ∀ c t → (c + t) - t ≡ c
+    cancel = solve-∀
+
+-- The exact signed count for five independent fixed-weight sources.
+five-source-character : ∀ a₁ b₁ a₂ b₂ r (i : Fin (suc predN)) →
+  χ (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)) ≡
+    ((+ choose M.n a₁ * (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)) *
+     (+ choose M.n a₂ * (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂))) *
+       (+ choose M.n (suc r) - + 2 * + choose predN r)
+five-source-character a₁ b₁ a₂ b₂ r i = trans (product-characters a₁ b₁ a₂ b₂ (suc r) i)
+  (cong (((+ choose M.n a₁ * (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)) *
+    (+ choose M.n a₂ * (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂))) *_) (error-character r i))

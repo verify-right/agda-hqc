@@ -117,6 +117,8 @@ import HQC.CompressionBounds
 import HQC.CoordinateBias
 
 import HQC.CoordinateNoiseBias
+import HQC.CoordinateFiveSource
+import HQC.CoordinateFiveSourceExample
 
 import HQC.PairUnitLaw
 import HQC.PairUnitExample

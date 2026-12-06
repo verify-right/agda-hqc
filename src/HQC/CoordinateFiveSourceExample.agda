@@ -1,0 +1,13 @@
+{-# OPTIONS --safe --without-K #-}
+module HQC.CoordinateFiveSourceExample where
+
+open import Data.Fin.Base using (zero)
+open import Data.Integer.Base using (-[1+_])
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans)
+open import Probability.Characters using (χ)
+import HQC.CoordinateFiveSource 0 as One
+import HQC.RotationLaw 0 as A
+
+-- At length one, the only error word of weight one is one.
+deterministic-one : χ (λ s → A.actual-word s zero) (A.actual 0 0 0 0 1) ≡ -[1+ 0 ]
+deterministic-one = trans (One.five-source-character 0 0 0 0 0 zero) refl
