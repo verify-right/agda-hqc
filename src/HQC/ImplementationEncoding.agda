@@ -9,6 +9,9 @@
 --   `serialize-canonical` (serialized words are canonical, for words no
 --   longer than n and ℓ); `serialize-parse` (a canonical byte string of
 --   length uBytes + vBytes is the serialization of its parse).
+-- * Specification layout (`HQC.Serialization.Layout`): `bytes-serialize`,
+--   `take-parse` (executable packing and parsing are its serialize and
+--   parse, so its `serialize-parse` and `Canonical` apply).
 -- * Numbers: `numbers c` reads numbers below 2^(8c) (`numbers-below`); the
 --   24-bit key-generation candidates are in the range of
 --   `Barrett.barrett-correct`.
@@ -20,6 +23,8 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Fin.Base using (Fin; toℕ; fromℕ<)
 open import Data.Fin.Properties using (toℕ-fromℕ<)
 open import Data.Vec.Base as V using (Vec; []; _∷_)
+import Data.Vec.Properties as VP
+import HQC.Serialization as S
 open import Data.List.Base as L using (List)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
@@ -224,3 +229,74 @@ numbers-below c (suc m) bs = NP.<-≤-trans (littleEndian-below (take c bs)) (NP
 length-numbers : ∀ c m bs → L.length (numbers c m bs) ≡ m
 length-numbers c zero bs = refl
 length-numbers c (suc m) bs = cong suc (length-numbers c m (drop c bs))
+
+------------------------------------------------------------------------
+-- The specification layout (`HQC.Serialization.Layout`): executable packing
+-- and parsing compute the specification's serialize and parse.
+
+module _ {A : Set} where
+  fromVec-++ : ∀ {a b} (xs : Vec A a) (ys : Vec A b) → fromVec (xs V.++ ys) ≡ fromVec xs ++ fromVec ys
+  fromVec-++ [] ys = refl
+  fromVec-++ (x ∷ xs) ys = cong (x ∷_) (fromVec-++ xs ys)
+
+  fromVec-subst : ∀ {a b} (e : a ≡ b) (xs : Vec A a) → fromVec (subst (Vec A) e xs) ≡ fromVec xs
+  fromVec-subst refl xs = refl
+
+  -- Seq take and drop on a vector of length m + r.
+  split-fromVec : ∀ m {r} (xs : Vec A (m + r)) → fromVec xs ≡ fromVec (V.take m xs) ++ fromVec (V.drop m xs)
+  split-fromVec m xs = trans (cong fromVec (sym (VP.take++drop≡id m xs))) (fromVec-++ (V.take m xs) (V.drop m xs))
+
+bits-fromVec : ∀ {k} (bs : Vec Byte k) → bits (fromVec bs) ≡ fromVec (S.unpack bs)
+bits-fromVec [] = refl
+bits-fromVec (b ∷ bs) = trans (cong (fromVec b ++_) (bits-fromVec bs)) (sym (fromVec-++ b (S.unpack bs)))
+
+bytes-pack : ∀ k (bs : Vec Bool (k * 8)) → bytes k (fromVec bs) ≡ fromVec (S.pack k bs)
+bytes-pack zero [] = refl
+bytes-pack (suc k) bs = cong₂ _∷_
+  (trans (cong (pad 8 false) (split-fromVec 8 bs)) (pad-fromVec false (V.take 8 bs) _))
+  (trans (cong (bytes k) (trans (cong (drop 8) (split-fromVec 8 bs)) (drop-fromVec (V.take 8 bs) _))) (bytes-pack k (V.drop 8 bs)))
+
+module SpecLayout (n p k : ℕ) (fits : n + p ≡ k * 8) where
+  open S.Layout n p k fits using (serialize; parse)
+
+  private
+    at-padded : ∀ (xs : Seq Bool) m i → at (xs ++ fromVec (V.replicate m false)) i ≡ at xs i
+    at-padded [] m i = trans (at-replicate m i) (sym (at-beyond [] i z≤n))
+      where
+      at-replicate : ∀ m i → at (fromVec (V.replicate m false)) i ≡ false
+      at-replicate zero i = refl
+      at-replicate (suc m) zero = refl
+      at-replicate (suc m) (suc i) = at-replicate m i
+    at-padded (x ∷ xs) m zero = refl
+    at-padded (x ∷ xs) m (suc i) = at-padded xs m i
+
+  -- Executable packing of the word w is the specification's serialize w.
+  bytes-serialize : ∀ (w : Fin n → Bool) → bytes k (fromVec (V.tabulate w)) ≡ fromVec (serialize w)
+  bytes-serialize w = trans
+    (bytes-cong k (fromVec (V.tabulate w)) _ (λ i _ → sym (at-padded (fromVec (V.tabulate w)) p i)))
+    (trans (cong (bytes k) (sym (trans (fromVec-subst fits _) (fromVec-++ (V.tabulate w) (V.replicate p false)))))
+           (bytes-pack k _))
+
+  -- Executable parsing of the bytes bs is the specification's parse bs.
+  take-parse : ∀ (bs : Vec Byte k) → take n (bits (fromVec bs)) ≡ fromVec (V.tabulate (parse bs))
+  take-parse bs = at-ext (take n (bits (fromVec bs))) (fromVec (V.tabulate (parse bs))) lengths coordinates
+    where
+    Y = subst (Vec Bool) (sym fits) (S.unpack bs)
+    unpacked : bits (fromVec bs) ≡ fromVec (V.take n Y) ++ fromVec (V.drop n Y)
+    unpacked = trans (bits-fromVec bs) (trans (sym (fromVec-subst (sym fits) (S.unpack bs))) (split-fromVec n Y))
+    long : n ≤ length (bits (fromVec bs))
+    long = subst (n ≤_) (sym (trans (cong length unpacked) (trans (length-++ (fromVec (V.take n Y)) _)
+             (cong₂ _+_ (length-fromVec (V.take n Y)) (length-fromVec (V.drop n Y)))))) (NP.m≤m+n n p)
+    lengths : length (take n (bits (fromVec bs))) ≡ length (fromVec (V.tabulate (parse bs)))
+    lengths = trans (length-take n _ long) (sym (length-fromVec (V.tabulate (parse bs))))
+    coordinates : ∀ i → i < length (take n (bits (fromVec bs))) → at (take n (bits (fromVec bs))) i ≡ at (fromVec (V.tabulate (parse bs))) i
+    coordinates i lt = trans (at-take n _ i i<n)
+      (trans (cong (λ x → at x i) unpacked)
+      (trans (at-++ˡ (fromVec (V.take n Y)) _ i (subst (i <_) (sym (length-fromVec (V.take n Y))) i<n))
+      (trans (cong (at (fromVec (V.take n Y))) (sym (toℕ-fromℕ< i<n)))
+      (trans (at-fromVec (V.take n Y) (fromℕ< i<n))
+      (trans (sym (VP.lookup∘tabulate (parse bs) (fromℕ< i<n)))
+      (trans (sym (at-fromVec (V.tabulate (parse bs)) (fromℕ< i<n))) (cong (at (fromVec (V.tabulate (parse bs)))) (toℕ-fromℕ< i<n))))))))
+      where
+      i<n : i < n
+      i<n = subst (i <_) (length-take n _ long) lt

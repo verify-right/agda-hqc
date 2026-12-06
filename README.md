@@ -273,7 +273,7 @@ Each part of the implementation is proved equal to a specification:
 | sampler outputs | lists of positions | membership words | `ImplementationSupports` (`keypair-supports`, `support2-supports`, `expand-member`) |
 | `vect_mul` | `multiply` (rotations) | `Sparse.multiplyAt`, `PKE.Core._⋆_` | `ImplementationCorrect.multiply-spec`, `ImplementationPKE.product-spec` |
 | code word layout | `toWire`, `fromWire` | `Concatenated.Family.wire` with `wireBit` | `ImplementationWire.Layout` (`toWire-spec`, `fromWire-spec`, `fromWire-toWire`) |
-| `hqc_*_to_string`, `_from_string` | `serialize`, `parse`, `publicKey`, `parsePublic` | round trips | `ImplementationEncoding.LayoutProperties` (`parse-serialize`, `parsePublic-publicKey`, `serialize-parse`) |
+| `hqc_*_to_string`, `_from_string` | `bytes`, `serialize`, `parse`, `publicKey`, `parsePublic` | `Serialization.Layout` | `ImplementationEncoding.SpecLayout` (`bytes-serialize`, `take-parse`), `LayoutProperties` (`parse-serialize`, `parsePublic-publicKey`, `serialize-parse`) |
 | ciphertext comparison | `equal` | `_≡_` | `Implementation.Level.same`, `sound` |
 | `hqc_pke_decrypt` ∘ `hqc_pke_encrypt` | `decrypt`, `encrypt` | `PKE.Core.unmask`, `encryptWord`, `residual` | `ImplementationPKE.Words′.decrypt-spec`, `decrypt-noise` |
 
