@@ -36,6 +36,8 @@ import HQC.Implementation
 import HQC.ImplementationBarrett
 import HQC.ImplementationCorrect
 import HQC.ImplementationEncoding
+import HQC.ImplementationEndToEnd
+import HQC.ImplementationEndToEndLevels
 import HQC.ImplementationLevels
 import HQC.ImplementationPKE
 import HQC.ImplementationRejection
