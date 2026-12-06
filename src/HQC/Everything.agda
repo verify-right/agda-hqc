@@ -120,3 +120,5 @@ import HQC.CoordinateNoiseBias
 
 import HQC.PairUnitLaw
 import HQC.PairUnitExample
+
+import HQC.AutocorrelationLaws

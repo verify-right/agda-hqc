@@ -25,7 +25,16 @@ primality supplies an inverse for each nonzero shift.
 The inverse matters. On a six-cycle, shift two visits the two separate cycles
 `{0,2,4}` and `{1,3,5}`; it is not a relabeling of a single six-cycle.
 The unit theorem therefore does not determine the nonunit law. A decomposition
-into cycles is still needed for those shifts. This distinction matches the
+into cycles is still needed for those shifts.
+
+Some facts hold without a unit assumption. The autocorrelation at shift zero
+is the number of ones. Reversing any shift preserves autocorrelation: an
+ordered pair `(t, t+d)` becomes `(t+d, t)`. The proof translates the index
+around the cycle, a permutation for every shift. For the six-cycle with ones
+at positions 0 and 2, both shifts 2 and 4 have autocorrelation 1. These facts
+and the nonunit example are checked in
+[AutocorrelationLaws.agda](../src/HQC/AutocorrelationLaws.agda) and
+[PairUnitExample.agda](../src/HQC/PairUnitExample.agda). This distinction matches the
 unit condition in Sendrier and Vasseur, [Proposition 2](https://eprint.iacr.org/2020/1232).
 
 **Exercise.** On the six-cycle, find another unit shift and its inverse. For
