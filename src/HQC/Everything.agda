@@ -80,6 +80,7 @@ import HQC.ReedMullerVectors
 import HQC.ReedMullerWeights
 import HQC.ReedSolomon
 import HQC.RotationLaw
+import HQC.PairReindex
 import HQC.RunCount
 import HQC.Runs
 import HQC.RunsExamples
