@@ -76,3 +76,8 @@ the shell-validity and bias-nonnegativity premises used by the probability
 identity. The guard remains an assumption; the theorem does not prove that
 the paper's stated hypotheses imply it or that a full sequence of steps is
 valid.
+`CoordinateRedistributionChecked.Result.decreasing` accepts the existing
+Boolean arithmetic certificate directly and derives the probability
+comparison. This connects the certificate to the normalized law; relating
+its intermediate weights to a complete redistribution sequence remains a
+separate step.

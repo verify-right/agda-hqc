@@ -122,6 +122,7 @@ import HQC.CoordinateFiveSourceExample
 import HQC.CoordinateMonotonicity
 import HQC.CoordinateMonotonicityExample
 import HQC.CoordinateRedistribution
+import HQC.CoordinateRedistributionChecked
 
 import HQC.PairUnitLaw
 import HQC.PairUnitExample
