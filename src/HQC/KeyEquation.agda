@@ -52,7 +52,7 @@ private
   bound f (x ∷ xs) (a ∷ as) with a ≟ 0𝔽
   ... | yes refl rewrite R.zeroˡ (f x) = bound f xs as
   ... | no _ with (a ⊗ f x) ≟ 0𝔽
-  ...   | yes _ = N.≤-step (bound f xs as)
+  ...   | yes _ = N.m≤n⇒m≤1+n (bound f xs as)
   ...   | no _  = s≤s (bound f xs as)
 
 -- Transposing polynomial evaluation turns a recurrence on syndromes

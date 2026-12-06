@@ -25,7 +25,7 @@ private
     distance (a ++ u) (b ++ v) ≤ p + distance u v
   prepend [] [] u v = N.≤-refl
   prepend (a ∷ as) (b ∷ bs) u v with a ≟ b
-  ... | yes _ = N.≤-step (prepend as bs u v)
+  ... | yes _ = N.m≤n⇒m≤1+n (prepend as bs u v)
   ... | no _ = s≤s (prepend as bs u v)
 
 -- Systematic encoding appends the message after exactly 2t parity bytes.

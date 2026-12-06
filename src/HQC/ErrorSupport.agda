@@ -30,7 +30,7 @@ support-weight : ∀ {n s} {xs w : Vec Byte n} {bs es : Vec Byte s} → Support 
 support-weight done = z≤n
 support-weight (skip h) = support-weight h
 support-weight (keep {e = e} h) with e ≟ 0𝔽
-... | yes _ = N.≤-step (support-weight h)
+... | yes _ = N.m≤n⇒m≤1+n (support-weight h)
 ... | no _ = s≤s (support-weight h)
 
 support-moment : ∀ {n s} {xs w : Vec Byte n} {bs es : Vec Byte s} → Support xs w bs es → ∀ j → moment xs w j ≡ moment bs es j

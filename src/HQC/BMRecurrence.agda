@@ -42,7 +42,7 @@ window {suc d} (a ∷ p) y j = trans (cong ((a ⊗ y (suc (d + j))) ⊕_) (windo
 weight≤length : ∀ {n} (xs : Vec Byte n) → weight xs ≤ n
 weight≤length [] = z≤n
 weight≤length (x ∷ xs) with x ≟ 0𝔽
-... | yes _ = N.≤-step (weight≤length xs)
+... | yes _ = N.m≤n⇒m≤1+n (weight≤length xs)
 ... | no _ = s≤s (weight≤length xs)
 
 module Sequence {s} (xs es : Vec Byte s) (ds : Distinct xs) (nz : ∀ i → lookup xs i ≢ 0𝔽) where

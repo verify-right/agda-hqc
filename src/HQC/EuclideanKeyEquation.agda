@@ -43,7 +43,7 @@ private
   causal : ∀ {n} (p : Vec Byte n) {f g : Stream} j → (∀ i → i ≤ j → f i ≡ g i) → conv p f j ≡ conv p g j
   causal [] j eq = refl
   causal (a ∷ p) zero eq = cong (λ v → (a ⊗ v) ⊕ 0𝔽) (eq 0 z≤n)
-  causal (a ∷ p) (suc j) eq = cong₂ _⊕_ (cong (a ⊗_) (eq (suc j) N.≤-refl)) (causal p j (λ i le → eq i (N.≤-step le)))
+  causal (a ∷ p) (suc j) eq = cong₂ _⊕_ (cong (a ⊗_) (eq (suc j) N.≤-refl)) (causal p j (λ i le → eq i (N.m≤n⇒m≤1+n le)))
 
   before : ∀ n f j → j < n → at (prefix n f) j ≡ f j
   before (suc n) f zero lt = refl
