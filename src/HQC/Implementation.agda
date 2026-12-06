@@ -228,6 +228,27 @@ module Wire (n₁ copies : ℕ) where
   fromWire bs = select (proj₁ (chunk n₁ (chunk copies (λ xs → pad 128 false xs , drop 128 xs)) bs))
 
 ------------------------------------------------------------------------
+-- Byte layouts of `src/ref/parsing.c`: words of n and ℓ bits in uBytes and
+-- vBytes bytes, low bits first, padding bits zero.
+
+module Layouts (n ℓ uBytes vBytes : ℕ) where
+
+  -- Ciphertext u ‖ v (`hqc_ciphertext_to_string` without the salt).
+  serialize : Bits × Bits → Bytes
+  serialize (u , v) = bytes uBytes u ++ bytes vBytes v
+
+  -- `hqc_ciphertext_from_string`: padding bits are ignored.
+  parse : Bytes → Bits × Bits
+  parse c = take n (bits (take uBytes c)) , take ℓ (bits (drop uBytes c))
+
+  -- Public key seed_ek ‖ s (`hqc_public_key_to_string`).
+  publicKey : Bytes → Bits → Bytes
+  publicKey seed s = seed ++ bytes uBytes s
+
+  parsePublic : Bytes → Bytes × Bits
+  parsePublic ek = take 32 ek , take n (bits (drop 32 ek))
+
+------------------------------------------------------------------------
 -- One parameter set.
 
 module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
@@ -237,6 +258,7 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
              (xof : Bytes → ℕ → Bytes) (sha3-256 sha3-512 : Bytes → Bytes) where
 
   open Wire n₁ copies
+  open Layouts n wire uBytes vBytes
 
   -- `vect_set_random`: the first n bits of the stream.
   random : Bytes → Bits
@@ -247,14 +269,14 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   keygenPKE seed with sha3-512 (seed ++ byte 2 ∷ [])
   ... | pair with keypair n T ω (numbers 3 fuel (xof (take 32 pair) (3 * fuel)))
   ...   | nothing = nothing
-  ...   | just (y , x) = just (drop 32 pair ++ bytes uBytes (xorBits (indicator n x) (multiply n y (random (drop 32 pair)))) , y)
+  ...   | just (y , x) = just (publicKey (drop 32 pair) (xorBits (indicator n x) (multiply n y (random (drop 32 pair)))) , y)
 
   -- `hqc_pke_encrypt`: u ‖ v.
   encrypt : Bytes → Vec Byte k → Bytes → Bytes
-  encrypt ek m θ = bytes uBytes u ++ bytes vBytes v
+  encrypt ek m θ = serialize (u , v)
     where
-    h = random (take 32 ek)
-    s = take n (bits (drop 32 ek))
+    h = random (proj₁ (parsePublic ek))
+    s = proj₂ (parsePublic ek)
     ws = numbers 4 (ωr + ωe + ωr) (xof θ (4 * (ωr + ωe + ωr)))
     r₂ = support2 n (L.take ωr ws)
     e = support2 n (L.take ωe (L.drop ωr ws))
@@ -266,8 +288,8 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   decrypt : List ℕ → Bytes → Vec Byte k
   decrypt y c = decode (fromWire (xorBits v (take wire (multiply n y u))))
     where
-    u = take n (bits (take uBytes c))
-    v = take wire (bits (drop uBytes c))
+    u = proj₁ (parse c)
+    v = proj₂ (parse c)
 
   equal : Bytes → Bytes → Bool
   equal [] [] = true
