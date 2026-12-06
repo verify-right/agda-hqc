@@ -125,3 +125,6 @@ import HQC.AutocorrelationLaws
 
 import HQC.AutocorrelationMass
 import HQC.AutocorrelationMassExample
+
+import HQC.Antipodal
+import HQC.AntipodalExample

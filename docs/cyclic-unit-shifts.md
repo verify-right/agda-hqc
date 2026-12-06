@@ -38,7 +38,15 @@ and the nonunit example are checked in
 autocorrelations over all shifts is the square of the word weight, because
 each ordered pair of ones has one difference.
 [AutocorrelationMass.agda](../src/HQC/AutocorrelationMass.agda) proves this
-by reindexing sums and reuses the existing weight-square identity. This distinction matches the
+by reindexing sums and reuses the existing weight-square identity.
+
+For an even cycle of length `2m`, shift `m` pairs opposite positions. Each
+unordered pair appears in both directions, so its ordered autocorrelation is
+twice the number of pairs with both endpoints marked. For example, on a
+six-cycle with ones at positions 0 and 3, there is one unordered pair but the
+autocorrelation is 2. [Antipodal.agda](../src/HQC/Antipodal.agda) proves this
+for every positive `m`, and [AntipodalExample.agda](../src/HQC/AntipodalExample.agda)
+checks the example. This distinction matches the
 unit condition in Sendrier and Vasseur, [Proposition 2](https://eprint.iacr.org/2020/1232).
 
 **Exercise.** On the six-cycle, find another unit shift and its inverse. For
