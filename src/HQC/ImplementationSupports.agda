@@ -22,14 +22,15 @@ open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
 open import Data.Unit.Base using (⊤; tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Probability.FloydSupport using (member)
-open import HQC.Implementation using (support1; keypair; values; support2; deduplicate′; repair)
+import Probability.FloydSupport as FS
+import Probability.FloydLemire as FL
+open import HQC.ImplementationSamplers using (module Encryption)
+open import HQC.Implementation using (support1; keypair; support2; deduplicate′-spec)
 
 ------------------------------------------------------------------------
 -- Distinct lists.
 
-Distinct : List ℕ → Set
-Distinct [] = ⊤
-Distinct (s ∷ ss) = member s ss ≡ false × Distinct ss
+open FS using (Distinct) public
 
 -- A property of the value of a `just`.
 OnJust : ∀ {A : Set} → (A → Set) → Maybe A → Set
@@ -45,14 +46,6 @@ private
   ≡ᵇ-refl zero = refl
   ≡ᵇ-refl (suc a) = ≡ᵇ-refl a
 
-  -- Nothing below the bound is a member.
-  member-above : ∀ x ss → All (suc x ≤_) ss → member x ss ≡ false
-  member-above x [] [] = refl
-  member-above x (s ∷ ss) (lt ∷ all) = cong₂ _∨_ (lt⇒≢ᵇ x s lt) (member-above x ss all)
-    where
-    lt⇒≢ᵇ : ∀ a b → suc a ≤ b → (a ≡ᵇ b) ≡ false
-    lt⇒≢ᵇ zero (suc b) _ = refl
-    lt⇒≢ᵇ (suc a) (suc b) (s≤s le) = lt⇒≢ᵇ a b le
 
   ∧-true : ∀ {a b} → a ∧ b ≡ true → a ≡ true × b ≡ true
   ∧-true {true} {true} e = refl , refl
@@ -86,55 +79,33 @@ module KeygenSupports (n : ℕ) .{{nz : NonZero n}} (T : ℕ) where
 -- Encryption.
 
 module EncryptionSupports (n : ℕ) .{{nz : NonZero n}} where
+  open Encryption using (words; values-spec)
+  open FL (2 ^ 32) using (Words; choices)
 
-  -- Entry j of a list read from position i lies in [i + j, n).
-  Ranged : ℕ → List ℕ → Set
-  Ranged i [] = ⊤
-  Ranged i (s ∷ ss) = (i ≤ s × s < n) × Ranged (suc i) ss
+  -- A list of 32-bit words as random words.
+  toWords : ∀ ws → All (_< 2 ^ 32) ws → Words (length ws)
+  toWords [] [] = tt
+  toWords (w ∷ ws) (lt ∷ b) = fromℕ< lt , toWords ws b
 
-  values-ranged : ∀ i ws → All (_< 2 ^ 32) ws → i + length ws ≤ n → Ranged i (values n i ws)
-  values-ranged i [] [] _ = tt
-  values-ranged i (x ∷ xs) (x< ∷ xs<) fits = (NP.m≤m+n i _ , below) , values-ranged (suc i) xs xs< (subst (_≤ n) (NP.+-suc i (length xs)) fits)
-    where
-    i<n : i < n
-    i<n = NP.<-≤-trans (NP.m<m+n i (s≤s z≤n)) fits
-    d = n ∸ i
-    d>0 : 0 < d
-    d>0 = NP.m<n⇒0<n∸m i<n
-    quotient< : x * d / 2 ^ 32 < d
-    quotient< = m<n*o⇒m/o<n (subst (x * d <_) (NP.*-comm (2 ^ 32) d) (NP.*-monoˡ-< d {{Data.Nat.Base.>-nonZero d>0}} x<))
-    below : i + x * d / 2 ^ 32 < n
-    below = subst (i + x * d / 2 ^ 32 <_) (NP.m+[n∸m]≡n (NP.<⇒≤ i<n)) (NP.+-monoʳ-< i quotient<)
+  words-toWords : ∀ ws b → words (toWords ws b) ≡ ws
+  words-toWords [] [] = refl
+  words-toWords (w ∷ ws) (lt ∷ b) = cong₂ _∷_ (toℕ-fromℕ< lt) (words-toWords ws b)
 
-  Within : ℕ → ℕ → Set
-  Within i v = i ≤ v × v < n
-
-  length-values : ∀ i ws → length (values n i ws) ≡ length ws
-  length-values i [] = refl
-  length-values i (x ∷ xs) = cong suc (length-values (suc i) xs)
-
-  private
-    lower : ∀ {i} {ss} → All (Within (suc i)) ss → All (Within i) ss
-    lower = All.map (λ (le , lt) → NP.≤-trans (NP.n≤1+n _) le , lt)
-
-  -- The output of the backward repair is distinct and in [i, n).
-  deduplicate-good : ∀ i ss → Ranged i ss → i + length ss ≤ n →
-    Distinct (deduplicate′ i ss) × All (Within i) (deduplicate′ i ss)
-  deduplicate-good i [] tt _ = tt , []
-  deduplicate-good i (s ∷ ss) ((i≤s , s<n) , r) fits =
-    step (deduplicate-good (suc i) ss r (subst (_≤ n) (NP.+-suc i (length ss)) fits))
-    where
-    i<n : i < n
-    i<n = NP.<-≤-trans (NP.m<m+n i (s≤s z≤n)) fits
-    rest = deduplicate′ (suc i) ss
-    step : Distinct rest × All (Within (suc i)) rest → Distinct (repair i s rest) × All (Within i) (repair i s rest)
-    step (d , all) with member s rest in e
-    ... | true = (member-above i rest (All.map proj₁ all) , d) , ((NP.≤-refl , i<n) ∷ lower all)
-    ... | false = (e , d) , ((i≤s , s<n) ∷ lower all)
-
+  -- `support2` is Floyd's array (`FloydSupport.support`), whose entries are
+  -- distinct and in range (`support-distinct`, `support-range`).
   support2-supports : ∀ ws → All (_< 2 ^ 32) ws → length ws ≤ n → Distinct (support2 n ws) × All (_< n) (support2 n ws)
-  support2-supports ws b fits with deduplicate-good 0 (values n 0 ws) (values-ranged 0 ws b fits) (subst (_≤ n) (sym (length-values 0 ws)) fits)
-  ... | d , all = d , All.map proj₂ all
+  support2-supports ws b fits =
+    subst (λ s → Distinct s × All (_< n) s) (sym is-floyd)
+      (FS.support-distinct 0 k r cs , All.map (λ (_ , lt) → subst (_ <_) (sym e) lt) (FS.support-range 0 k r cs))
+    where
+    k = length ws
+    r = n ∸ k
+    e : n ≡ 0 + (k + r)
+    e = sym (NP.m+[n∸m]≡n fits)
+    cs = choices k r (toWords ws b)
+    is-floyd : support2 n ws ≡ FS.support 0 k r cs
+    is-floyd = trans (cong (support2 n) (sym (words-toWords ws b)))
+      (trans (deduplicate′-spec 0 _) (cong (FS.deduplicate 0) (values-spec n 0 k r (toWords ws b) e)))
 
 ------------------------------------------------------------------------
 -- Ring words of supports.
