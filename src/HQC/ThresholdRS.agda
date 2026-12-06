@@ -85,16 +85,30 @@ private
   ...   | yes _ = z≤n
   ...   | no _ = N.≤-refl
 
-module Blocks (copies thresholdPred : ℕ) where
+private
+  decision : ∀ {r} → ℕ → RM.Block 7 r → Maybe (RM.Symbol 7)
+  decision zero y = just (RM.decode y)
+  decision (suc t) y = Distances.partial (BlockScores.profile y) (suc t)
+
+  limit : ∀ {r} → ℕ → RM.Block 7 r → ℕ
+  limit zero e = hard-envelope ML._≟_ (BlockScores.profile e) (Distances.margin (BlockScores.profile e) 0ˢ)
+  limit (suc t) e = envelope t (Distances.margin (BlockScores.profile e) 0ˢ)
+
+  block-bound : ∀ {r} t (e : RM.Block 7 r) x →
+    cost ML._≟_ x (decision t (e ⊞ RM.encode r x)) ≤ limit t e
+  block-bound zero e x = Transmit.hard-cost-bound e x
+  block-bound (suc t) e x = Transmit.block-cost-bound e x t
+
+module Threshold (copies threshold : ℕ) where
   Block = RM.Block 7 copies
   decide : Block → Maybe (RM.Symbol 7)
-  decide y = Distances.partial (BlockScores.profile y) (suc thresholdPred)
+  decide = decision threshold
 
   add : Block → Byte → Block
   add e b = e ⊞ RM.encode copies (symbol b)
 
   upper : Block → ℕ
-  upper e = envelope thresholdPred (Distances.margin (BlockScores.profile e) 0ˢ)
+  upper = limit threshold
 
   bound : ∀ {n} → Vec Block n → ℕ
   bound [] = 0
@@ -105,7 +119,7 @@ module Blocks (copies thresholdPred : ℕ) where
     EE.budget (V.map mask ys) (V.map byte ys) cs ≤ bound es
   budget≤ [] [] = z≤n
   budget≤ (e ∷ es) (b ∷ cs) = subst (_≤ bound (e ∷ es)) (sym (shuffle u v s z))
-    (N.+-mono-≤ (N.≤-trans (local a b) (Transmit.block-cost-bound e (symbol b) thresholdPred)) (budget≤ es cs))
+    (N.+-mono-≤ (N.≤-trans (local a b) (block-bound threshold e (symbol b))) (budget≤ es cs))
     where
     a = decide (add e b)
     ys = V.map decide (V.zipWith add es cs)
@@ -141,3 +155,7 @@ module Blocks (copies thresholdPred : ℕ) where
         worst-message : ∀ m → total (loss m) samples ≤ total unsafe samples
         worst-message m = total-mono {u = loss m} {v = unsafe}
           (λ i → pointwise (mass i) m _ (bound (noise i)) (suc p) (correct m (noise i))) samples
+
+
+-- Positive thresholds count from one.
+module Blocks (copies thresholdPred : ℕ) = Threshold copies (suc thresholdPred)
