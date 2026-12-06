@@ -119,6 +119,8 @@ import HQC.CoordinateBias
 import HQC.CoordinateNoiseBias
 import HQC.CoordinateFiveSource
 import HQC.CoordinateFiveSourceExample
+import HQC.CoordinateMonotonicity
+import HQC.CoordinateMonotonicityExample
 
 import HQC.PairUnitLaw
 import HQC.PairUnitExample

@@ -57,3 +57,12 @@ and retains the same weight and nonnegativity hypotheses.
 `numerator + 2p·denominator = denominator` over the rationals. The numerator
 and denominator are exactly those in `ParityBias.theorem-6`; the shell
 validity and nonnegative-bias assumptions remain explicit.
+
+`CoordinateMonotonicity.Result.decreasing` proves the one-coordinate
+probability decreases when `n` increases by one. It assumes all five weights
+are valid, the four product-source weights are positive, and
+`2a₁b₁ < n`, `2a₂b₂ < n`, `2w < n` for the two product terms and error
+weight `w`. It composes the normalized identity with the guarded
+cross-product theorem. The coordinates chosen at the two lengths may differ.
+This is a one-coordinate statement; it does not establish a block decoding
+failure rate or independence of coordinates.
