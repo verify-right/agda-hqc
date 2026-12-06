@@ -272,8 +272,8 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   ...   | just (y , x) = just (publicKey (drop 32 pair) (xorBits (indicator n x) (multiply n y (random (drop 32 pair)))) , y)
 
   -- `hqc_pke_encrypt`: u ‖ v.
-  encrypt : Bytes → Vec Byte k → Bytes → Bytes
-  encrypt ek m θ = serialize (u , v)
+  encryptWords : Bytes → Vec Byte k → Bytes → Bits × Bits
+  encryptWords ek m θ = u , v
     where
     h = random (proj₁ (parsePublic ek))
     s = proj₂ (parsePublic ek)
@@ -283,6 +283,9 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
     r₁ = support2 n (L.drop (ωr + ωe) ws)
     u = xorBits (indicator n r₁) (multiply n r₂ h)
     v = xorBits (toWire (encode m)) (take wire (xorBits (multiply n r₂ s) (indicator n e)))
+
+  encrypt : Bytes → Vec Byte k → Bytes → Bytes
+  encrypt ek m θ = serialize (encryptWords ek m θ)
 
   -- `hqc_pke_decrypt`: decode(v − truncate(u·y)).
   decrypt : List ℕ → Bytes → Vec Byte k
@@ -315,12 +318,19 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   ...   | just (ek , y) = ek , y , pad k (byte 0) (drop 32 out)
   ...   | nothing = [] , L.[] , pad k (byte 0) (drop 32 out)
 
+  -- H(ek) and the implicit-rejection key J(H(ek), σ, u ‖ v, salt).
+  hashKey : Bytes → Bytes
+  hashKey ek = sha3-256 (ek ++ byte 1 ∷ [])
+
+  rejectKey : Bytes → Vec Byte k → Bytes × Bytes → Bytes
+  rejectKey d σ ct = sha3-256 (d ++ fromVec σ ++ proj₁ ct ++ proj₂ ct ++ byte 3 ∷ [])
+
   open KEM.Transform {Seed = Bytes} {PK = Bytes} {SK = List ℕ} {Message = Vec Byte k} {Salt = Bytes}
     {Key = Bytes} {Coins = Bytes} {Digest = Bytes} {Cipher = Bytes}
     expand
-    (λ pk → sha3-256 (pk ++ byte 1 ∷ []))
+    hashKey
     (λ d m salt → let o = sha3-512 (d ++ fromVec m ++ salt ++ byte 0 ∷ []) in take 32 o , drop 32 o)
-    (λ d σ ct → sha3-256 (d ++ fromVec σ ++ proj₁ ct ++ proj₂ ct ++ byte 3 ∷ []))
+    rejectKey
     encrypt decrypt equal same
     public
 
