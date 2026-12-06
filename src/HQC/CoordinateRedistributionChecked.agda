@@ -29,7 +29,7 @@ import HQC.CoordinateFiveSource as Five
 
 open import Data.Nat.Base using (_≤_; s≤s; pred)
 import Data.Nat.Properties as N
-open import Relation.Binary.PropositionalEquality using (refl; trans; cong)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; cong)
 
 -- If at least three units remain before the first step, truncating by two
 -- and taking the predecessor agrees with the next step's truncation.
@@ -68,3 +68,44 @@ module TwoSteps (a m wr δ : ℕ)
   decreasing-two : ∀ (i j k : Fin (suc (a + m))) → Q′.Step.After.probability k Q.< P.Step.Before.probability i
   decreasing-two i j k = QP.<-trans (Q′.decreasing j k)
     (subst (λ p → p Q.< P.Step.Before.probability i) (intermediate j) (P.decreasing i j))
+
+-- A nonempty path records each checked step and the weight condition
+-- needed to identify the next step's input with the previous output.
+module Paths (a m wr : ℕ) (i : Fin (suc (a + m))) where
+  Cert : ℕ → Set
+  Cert δ = T (conditions (suc a) m (suc wr) δ)
+
+  data Path (δ : ℕ) (first : Cert δ) : ℕ → Set where
+    one : Path δ first zero
+    next : ∀ {k} (following : Cert (suc δ)) → 3 ≤ suc wr ∸ δ →
+      Path (suc δ) following k → Path δ first (suc k)
+
+  start : ∀ {δ} → Cert δ → Q.ℚ
+  start {δ} first = Result.Step.Before.probability a m wr δ first i
+
+  finish : ∀ {δ first k} → Path δ first k → Q.ℚ
+  finish {δ} {first} one = Result.Step.After.probability a m wr δ first i
+  finish (next following enough rest) = finish rest
+
+  adjacent : ∀ {δ} (first : Cert δ) (following : Cert (suc δ)) →
+    3 ≤ suc wr ∸ δ → start {suc δ} following Q.< start {δ} first
+  adjacent {δ} first following enough = subst (λ p → p Q.< start {δ} first)
+    (TwoSteps.intermediate a m wr δ first following enough i)
+    (Result.decreasing a m wr δ first i i)
+
+
+  decreasing-path : ∀ {δ first k} (path : Path δ first k) → finish path Q.< start {δ} first
+  decreasing-path {δ} {first} one = Result.decreasing a m wr δ first i i
+  decreasing-path {δ} {first} (next {k} following enough rest) = QP.<-trans
+    (decreasing-path {δ = suc δ} {first = following} {k = k} rest)
+    (adjacent {δ} first following enough)
+
+  -- Build a path from certificates and alignment bounds indexed by offset.
+  build : ∀ δ k (certs : ∀ j → j ≤ k → Cert (j + δ)) →
+    (∀ j → j Data.Nat.Base.< k → 3 ≤ suc wr ∸ (j + δ)) →
+    Path δ (certs zero Data.Nat.Base.z≤n) k
+  build δ zero certs enough = one
+  build δ (suc k) certs enough = next (certs 1 (s≤s Data.Nat.Base.z≤n))
+    (enough zero (s≤s Data.Nat.Base.z≤n))
+    (build (suc δ) k (λ j le → subst Cert (sym (N.+-suc j δ)) (certs (suc j) (s≤s le)))
+      (λ j lt → subst (λ z → 3 ≤ suc wr ∸ z) (sym (N.+-suc j δ)) (enough (suc j) (s≤s lt))))

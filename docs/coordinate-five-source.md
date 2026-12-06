@@ -88,3 +88,10 @@ successive comparisons use different proofs of the same bounds.
 certified steps. It proves equality of the intermediate probability using
 proof independence and the weight arithmetic. Its additional condition
 `3 ≤ wr − δ` ensures the truncated weights line up.
+
+`CoordinateRedistributionChecked.Paths` composes any nonempty finite path
+of certified steps at a fixed coordinate. Each transition requires the
+checked arithmetic conditions and enough remaining product weight to align
+successive models. `build` constructs such a path from indexed certificates;
+`decreasing-path` proves its final probability is strictly below its initial
+probability. The polynomial guard is still a hypothesis at each step.
