@@ -23,21 +23,12 @@ open import Coding.Binary using (Word; _≐_; zero)
 open import Probability.Finite using (Finite)
 open import Probability.FixedWeight using (count; count-total; choose; upto)
 open import Probability.TupleImages using (valid)
-import Coding.GilbertConstruction as G
+import Coding.ImageGilbert as IG
 import HQC.DifferenceCount predN w wr as Global
 import HQC.SameKeyDifferenceCount predN w wr as Same
 import HQC.SameKeyShellCount predN w wr as Shell
 
 n = suc predN
-D : Word n → Set
-D x = Same.image (tabulate x) ≡ true
-
-D? : ∀ x → Dec (D x)
-D? x = B._≟_ (Same.image (tabulate x)) true
-
-respects : ∀ {a b} → a ≐ b → D a → D b
-respects eq = subst (λ v → Same.image v ≡ true) (VP.tabulate-cong eq)
-
 private
   repeated : Same.Tuple
   repeated = secret ∷ secret ∷ error ∷ error ∷ error ∷ error ∷ error ∷ error ∷ []
@@ -47,22 +38,11 @@ private
   repeated-zero = VP.tabulate-cong (λ i → B.xor-same (Global.Core.noise (lookup secret) (lookup secret)
     (lookup error) (lookup error) (lookup error) i))
 
-contains-zero : D zero
+contains-zero : Same.image (tabulate zero) ≡ true
 contains-zero = subst (λ v → Same.image v ≡ true) repeated-zero (Same.complete repeated repeated-valid)
 
-module Construction = G D D? respects contains-zero
-open Construction using (constructed; code-size; difference-size) public
-
-private
-  decision-bit : ∀ b → does (B._≟_ b true) ≡ b
-  decision-bit true = refl
-  decision-bit Data.Bool.Base.false = refl
-
-  difference-count : difference-size ≡ count Same.image (Finite.elements Same.W)
-  difference-count = trans (Finite.sum-cong Same.W (λ v → cong (λ z → if z then 1 else 0)
-    (trans (decision-bit (Same.image (tabulate (lookup v)))) (cong Same.image (VP.tabulate∘lookup v)))))
-    (sym (count-total Same.image (Finite.elements Same.W)))
-    where open import Data.Bool.Base using (if_then_else_)
+module Adapter = IG Same.image contains-zero
+open Adapter using (D; D?; respects; module Construction; constructed; code-size; difference-size; difference-count) public
 
 -- A denominator-free version of the key-aware Gilbert size guarantee.
 size-bound : 2 ^ n ≤ code-size * (choose n w ^ 2 * (upto (λ j → choose n (2 * j)) wr) ^ 3)
