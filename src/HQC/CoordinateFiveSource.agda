@@ -339,3 +339,13 @@ probability-proof-independent a₁ b₁ a₂ b₂ r ha₁ ha₁′ hb₁ hb₁�
   (trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ h hb₂ he i) (NP.≤-irrelevant ha₂ ha₂′))
   (trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ ha₂′ h he i) (NP.≤-irrelevant hb₂ hb₂′))
     (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ ha₂′ hb₂′ h i) (NP.≤-irrelevant he he′)))))
+
+-- Equal numerical weights and arbitrary proofs of their bounds give the
+-- same normalized probability; useful when composing adjacent steps.
+probability-weight-cong : ∀ a₁ a₂ {b b′ r r′} → b ≡ b′ → r ≡ r′ →
+  (ha₁ : a₁ ≤ M.n) (hb₁ : b ≤ M.n) (ha₂ : a₂ ≤ M.n) (hb₂ : b ≤ M.n) (he : suc r ≤ M.n) →
+  (ha₁′ : a₁ ≤ M.n) (hb₁′ : b′ ≤ M.n) (ha₂′ : a₂ ≤ M.n) (hb₂′ : b′ ≤ M.n) (he′ : suc r′ ≤ M.n) →
+  ∀ i → NormalizedBias.probability a₁ b a₂ b r ha₁ hb₁ ha₂ hb₂ he i ≡
+    NormalizedBias.probability a₁ b′ a₂ b′ r′ ha₁′ hb₁′ ha₂′ hb₂′ he′ i
+probability-weight-cong a₁ a₂ refl refl ha₁ hb₁ ha₂ hb₂ he ha₁′ hb₁′ ha₂′ hb₂′ he′ i =
+  probability-proof-independent a₁ _ a₂ _ _ ha₁ ha₁′ hb₁ hb₁′ ha₂ ha₂′ hb₂ hb₂′ he he′ i

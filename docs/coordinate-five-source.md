@@ -84,3 +84,7 @@ separate step.
 `probability-proof-independent` shows that changing only the proofs of the
 weight bounds leaves the normalized coordinate probability equal. This lets
 successive comparisons use different proofs of the same bounds.
+`CoordinateRedistributionChecked.TwoSteps.decreasing-two` composes two
+certified steps. It proves equality of the intermediate probability using
+proof independence and the weight arithmetic. Its additional condition
+`3 ≤ wr − δ` ensures the truncated weights line up.
