@@ -65,6 +65,13 @@ module _ {A : Set} where
   fromVec [] = []
   fromVec (x ∷ xs) = x ∷ fromVec xs
 
+-- m results of a reader, and what it leaves.
+chunk : ∀ {A X : Set} (m : ℕ) → (Seq X → A × Seq X) → Seq X → Vec A m × Seq X
+chunk zero f xs = [] , xs
+chunk (suc m) f xs with f xs
+... | a , rest with chunk m f rest
+...   | as , rest′ = a ∷ as , rest′
+
 concatMap : ∀ {A B : Set} → (A → Seq B) → Seq A → Seq B
 concatMap f [] = []
 concatMap f (x ∷ xs) = f x ++ concatMap f xs
@@ -211,12 +218,6 @@ module Wire (n₁ copies : ℕ) where
   toWire : (Fin n₁ × Fin copies × Vec Bool 7 → Bool) → Bits
   toWire w = concatMap (λ i → concatMap (λ j → fromVec (V.map (λ s → w (i , j , s)) paths))
                           (fromVec (V.allFin copies))) (fromVec (V.allFin n₁))
-
-  chunk : ∀ {A X : Set} (m : ℕ) → (Seq X → A × Seq X) → Seq X → Vec A m × Seq X
-  chunk zero f xs = [] , xs
-  chunk (suc m) f xs with f xs
-  ... | a , rest with chunk m f rest
-  ...   | as , rest′ = a ∷ as , rest′
 
   select : Vec (Vec (Vec Bool 128) copies) n₁ → Fin n₁ × Fin copies × Vec Bool 7 → Bool
   select blocks (i , j , s) = lookup (lookup (lookup blocks i) j) (C.wireBit s)
