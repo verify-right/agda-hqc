@@ -100,3 +100,55 @@ noise-law x y k₁ k₂ kₑ c z =
   where
   ext : ∀ {u v : Word m} → (∀ i → u i ≡ v i) → (if null (u ⊞ z) then 1ℤ else 0ℤ) ≡ (if null (v ⊞ z) then 1ℤ else 0ℤ)
   ext eq = cong (λ b → if b then 1ℤ else 0ℤ) (cong (_≡ᵇ 0) (weight-cong (λ i → cong (_xor z i) (eq i))))
+
+------------------------------------------------------------------------
+-- Averaging over the keys.
+--
+-- For a key weight ω, the key transform of a coordinate map is
+--   G_X(ω, k; M) = Σ_{|x| = ω} K_k(|X(x)ᵀM|; n),
+-- the signed count of pairs (x, r) with |x| = ω, |r| = k by the parity
+-- M·(x·r restricted to keep). Keys x and y are independent, so the
+-- key-averaged character factors (`averaged-character`):
+--   Σ_{|x| = ω₂, |y| = ω₁} Σ_{r₂, r₁, e} (−1)^(M·(c ⊕ Z))
+--     = (−1)^(M·c) · G_X(ω₂, k₂; M) · G_Y(ω₁, k₁; M) · K_{kₑ}(|EᵀM|; n).
+-- Since X(x) and Y(y) have the same form, G_X = G_Y as functions of (ω, k);
+-- the factorization does not assume anything about the noise coordinates.
+
+open import Coding.Krawtchouk using (total-scale; scale-if)
+open import Data.Integer.Tactic.RingSolver using (solve-∀)
+
+key-transform : (Word n → Matrix m n) → Word m → ℕ → ℕ → ℤ
+key-transform A M ω k = total n (λ x → if weight x ≡ᵇ ω then kernel M (A x) k else 0ℤ)
+
+averaged-character : ∀ ω₁ ω₂ k₁ k₂ kₑ (c M : Word m) →
+  total n (λ x → if weight x ≡ᵇ ω₂ then
+    total n (λ y → if weight y ≡ᵇ ω₁ then
+      triples k₁ k₂ kₑ (λ r₁ r₂ e → ε (dot M (c ⊞ noise x y r₁ r₂ e))) else 0ℤ) else 0ℤ)
+  ≡ ε (dot M c) * (key-transform X M ω₂ k₂ * (key-transform Y M ω₁ k₁ * (kernel M E kₑ * 1ℤ)))
+averaged-character ω₁ ω₂ k₁ k₂ kₑ c M =
+  trans (total-cong n outer) (trans (total-scale n (s * (GY * Ke)) (λ x → if weight x ≡ᵇ ω₂ then kernel M (X x) k₂ else 0ℤ)) (re s (GY) Ke (key-transform X M ω₂ k₂)))
+  where
+  s = ε (dot M c)
+  Ke = kernel M E kₑ * 1ℤ
+  GY = key-transform Y M ω₁ k₁
+  re : ∀ s g e t → (s * (g * e)) * t ≡ s * (t * (g * e))
+  re = solve-∀
+  inner : ∀ x → total n (λ y → if weight y ≡ᵇ ω₁ then
+      triples k₁ k₂ kₑ (λ r₁ r₂ e → ε (dot M (c ⊞ noise x y r₁ r₂ e))) else 0ℤ)
+    ≡ (s * (kernel M (X x) k₂ * Ke)) * GY
+  inner x = trans (total-cong n (λ y → trans (cong (λ t → if weight y ≡ᵇ ω₁ then t else 0ℤ)
+              (trans (noise-character x y k₁ k₂ kₑ c M) (re₁ s (kernel M (X x) k₂) (kernel M (Y y) k₁) Ke)))
+              (scale-if (s * (kernel M (X x) k₂ * Ke)) (weight y ≡ᵇ ω₁) _)))
+            (total-scale n (s * (kernel M (X x) k₂ * Ke)) (λ y → if weight y ≡ᵇ ω₁ then kernel M (Y y) k₁ else 0ℤ))
+    where
+    re₁ : ∀ s a b e → s * (a * (b * e)) ≡ (s * (a * e)) * b
+    re₁ = solve-∀
+  outer : ∀ x → (if weight x ≡ᵇ ω₂ then
+      total n (λ y → if weight y ≡ᵇ ω₁ then
+        triples k₁ k₂ kₑ (λ r₁ r₂ e → ε (dot M (c ⊞ noise x y r₁ r₂ e))) else 0ℤ) else 0ℤ)
+    ≡ (s * (GY * Ke)) * (if weight x ≡ᵇ ω₂ then kernel M (X x) k₂ else 0ℤ)
+  outer x = trans (cong (λ t → if weight x ≡ᵇ ω₂ then t else 0ℤ) (trans (inner x) (re₂ s (kernel M (X x) k₂) Ke GY)))
+              (scale-if (s * (GY * Ke)) (weight x ≡ᵇ ω₂) _)
+    where
+    re₂ : ∀ s a e g → (s * (a * e)) * g ≡ (s * (g * e)) * a
+    re₂ = solve-∀

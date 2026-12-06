@@ -44,3 +44,16 @@ fourier = refl
 
 character : triples 1 1 1 (λ r₁ r₂ e → ε (dot ones (zero₂ ⊞ noise x y r₁ r₂ e))) ≡ -[1+ 2 ]
 character = refl
+
+-- Key averaging (`averaged-character`), keys of weight 2: the key
+-- transform at M = (1, 1) is −10, and the direct sum over all 10·10 key
+-- pairs and 125 triples is 100 = (−10)·(−10)·K₁(2; 5).
+open import Data.Nat.Base using (_≡ᵇ_)
+open import Probability.FixedWeight using (weight)
+
+transform : key-transform X ones 2 1 ≡ -[1+ 9 ]
+transform = refl
+
+averaged : total 5 (λ x → if weight x ≡ᵇ 2 then total 5 (λ y → if weight y ≡ᵇ 2 then
+  triples 1 1 1 (λ r₁ r₂ e → ε (dot ones (zero₂ ⊞ noise x y r₁ r₂ e))) else 0ℤ) else 0ℤ) ≡ + 100
+averaged = refl
