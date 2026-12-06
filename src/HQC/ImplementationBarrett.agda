@@ -23,7 +23,7 @@ module Level (n μ : ℕ) .{{_ : NonZero n}} (constants : Constants n μ) where
   candidates : ∀ m (bs : Bytes) → All (λ c → c % n ≡ barrett (2 ^ 32) n μ low high c) (numbers 3 m bs)
   candidates m bs = All.map (λ c<2²⁴ → sym (barrett-correct (2 ^ 32) n μ low high _
                                             (NP.<-≤-trans c<2²⁴ (NP.^-monoʳ-≤ 2 (NP.m≤m+n 24 8)))))
-                            (numbers-below m bs)
+                            (numbers-below 3 m bs)
 
 module HQC1 = Level 17669 243079 hqc1
 module HQC3 = Level 35851 119800 hqc3

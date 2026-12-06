@@ -9,8 +9,9 @@
 --   `serialize-canonical` (serialized words are canonical, for words no
 --   longer than n and ℓ); `serialize-parse` (a canonical byte string of
 --   length uBytes + vBytes is the serialization of its parse).
--- * Candidates: every 24-bit candidate read by `numbers 3` is below 2²⁴
---   (`numbers-below`), the range of `Barrett.barrett-correct`.
+-- * Numbers: `numbers c` reads numbers below 2^(8c) (`numbers-below`); the
+--   24-bit key-generation candidates are in the range of
+--   `Barrett.barrett-correct`.
 module HQC.ImplementationEncoding where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _^_; _<_; _≤_; z≤n; s≤s)
@@ -213,8 +214,13 @@ littleEndian-below (b ∷ bs) = NP.<-≤-trans (NP.+-monoˡ-< (256 * littleEndia
     (subst (256 * suc (littleEndian bs) ≤_) (sym (trans (cong (2 ^_) (NP.*-suc 8 (length bs))) (NP.^-distribˡ-+-* 2 8 (8 * length bs))))
       (NP.*-monoʳ-≤ 256 (littleEndian-below bs))))
 
--- Every candidate read by `numbers 3` is below 2²⁴.
-numbers-below : ∀ m bs → All (_< 2 ^ 24) (numbers 3 m bs)
-numbers-below zero bs = []
-numbers-below (suc m) bs = NP.<-≤-trans (littleEndian-below (take 3 bs)) (NP.^-monoʳ-≤ 2 (NP.*-monoʳ-≤ 8 (length-take≤ 3 bs)))
-                         ∷ numbers-below m (drop 3 bs)
+-- Every number read by `numbers c` is below 2^(8c); for c = 3 (key-generation
+-- candidates) below 2²⁴, for c = 4 (encryption words) below 2³².
+numbers-below : ∀ c m bs → All (_< 2 ^ (8 * c)) (numbers c m bs)
+numbers-below c zero bs = []
+numbers-below c (suc m) bs = NP.<-≤-trans (littleEndian-below (take c bs)) (NP.^-monoʳ-≤ 2 (NP.*-monoʳ-≤ 8 (length-take≤ c bs)))
+                           ∷ numbers-below c m (drop c bs)
+
+length-numbers : ∀ c m bs → L.length (numbers c m bs) ≡ m
+length-numbers c zero bs = refl
+length-numbers c (suc m) bs = cong suc (length-numbers c m (drop c bs))
