@@ -81,3 +81,6 @@ Boolean arithmetic certificate directly and derives the probability
 comparison. This connects the certificate to the normalized law; relating
 its intermediate weights to a complete redistribution sequence remains a
 separate step.
+`probability-proof-independent` shows that changing only the proofs of the
+weight bounds leaves the normalized coordinate probability equal. This lets
+successive comparisons use different proofs of the same bounds.

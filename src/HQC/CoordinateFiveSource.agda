@@ -326,3 +326,16 @@ module NormalizedBias (a₁ b₁ a₂ b₂ r : ℕ)
       (trans (cong (Q._* x) (QP.*-inverseˡ qkey {{QP.pos⇒nonZero qkey {{key-rational-positive}}}})) (QP.*-identityˡ x))
     cancel : ∀ {x y} → qkey Q.* x ≡ qkey Q.* y → x ≡ y
     cancel {x} {y} eq = trans (sym (remove x)) (trans (cong (inverse Q.*_) eq) (remove y))
+
+-- The normalized experiment depends on the weight bounds only as proofs.
+probability-proof-independent : ∀ a₁ b₁ a₂ b₂ r
+  (ha₁ ha₁′ : a₁ ≤ M.n) (hb₁ hb₁′ : b₁ ≤ M.n)
+  (ha₂ ha₂′ : a₂ ≤ M.n) (hb₂ hb₂′ : b₂ ≤ M.n) (he he′ : suc r ≤ M.n) i →
+  NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁ hb₁ ha₂ hb₂ he i ≡
+  NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ ha₂′ hb₂′ he′ i
+probability-proof-independent a₁ b₁ a₂ b₂ r ha₁ ha₁′ hb₁ hb₁′ ha₂ ha₂′ hb₂ hb₂′ he he′ i =
+  trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r h hb₁ ha₂ hb₂ he i) (NP.≤-irrelevant ha₁ ha₁′))
+  (trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ h ha₂ hb₂ he i) (NP.≤-irrelevant hb₁ hb₁′))
+  (trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ h hb₂ he i) (NP.≤-irrelevant ha₂ ha₂′))
+  (trans (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ ha₂′ h he i) (NP.≤-irrelevant hb₂ hb₂′))
+    (cong (λ h → NormalizedBias.probability a₁ b₁ a₂ b₂ r ha₁′ hb₁′ ha₂′ hb₂′ h i) (NP.≤-irrelevant he he′)))))
