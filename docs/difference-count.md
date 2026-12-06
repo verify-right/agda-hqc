@@ -53,7 +53,9 @@ error word of weight `wr`, it constructs a binary linear code and proves
 2^n ≤ |C| · C(n,w)^2 · (Σ_{j=0}^{wr} C(n,2j))^3.
 ```
 
-The supplied words witness that the relevant sets are nonempty. The theorem
+The supplied words witness that the relevant sets are nonempty.
+`HQC.KnownKeyGilbertBound` constructs them from the natural assumptions
+`w ≤ n` and `wr ≤ n`, so callers need not supply words. The theorem
 `unique-correction` proves uniqueness for each known pair of secret words
 and each pair of valid HQC errors. The
 [length-one instance](../src/HQC/KnownKeyGilbertExample.agda) checks the

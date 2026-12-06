@@ -10,3 +10,9 @@ import HQC.KnownKeyGilbert 0 0 0 (false ∷ []) (false ∷ []) refl refl as K
 -- length one with zero-weight components.
 size = K.size-bound
 correct = K.unique-correction
+
+open import Data.Nat.Base using (z≤n)
+import HQC.KnownKeyGilbertBound 0 0 0 z≤n z≤n as Natural
+
+-- Canonical witnesses are constructed from the weight bounds.
+natural-size = Natural.size-bound
