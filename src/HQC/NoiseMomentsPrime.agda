@@ -9,6 +9,7 @@
 --   2·Σ|z|  = n·(N − κ₁)                                  (`noise-first`),
 --   4·Σ|z|² = n·(n·(N − 2κ₁) + N + (n − 1)·κ₂)            (`noise-second`).
 -- So E|z| = n(1 − κ₁/N)/2 and Var|z| = (n/4)·(1 + (n − 1)κ₂/N − n(κ₁/N)²).
+open import Probability.ListTotals using (length-cartesian)
 open import Data.Nat.Base using (ℕ; suc)
 open import Data.Nat.Primality using (Prime)
 open import Modular.Base using (modulus)
@@ -50,24 +51,13 @@ module _ (a₁ b₁ a₂ b₂ a₃ b₃ : ℕ) where
   private
     samples = noise a₁ b₁ a₂ b₂ a₃ b₃
 
-    length-× : ∀ {A B : Set} (xs : List A) (ys : List B) → length (cartesianProduct xs ys) ≡ length xs ℕ.* length ys
-    length-× [] ys = refl
-    length-× (x ∷ xs) ys = trans (length-++ (map (x ,_) ys) _) (cong₂ ℕ._+_ (length-map (x ,_) ys) (length-× xs ys))
-      where
-      length-++ : ∀ {C : Set} (us vs : List C) → length (us ++ vs) ≡ length us ℕ.+ length vs
-      length-++ [] vs = refl
-      length-++ (u ∷ us) vs = cong suc (length-++ us vs)
-      length-map : ∀ {C D : Set} (f : C → D) us → length (map f us) ≡ length us
-      length-map f [] = refl
-      length-map f (u ∷ us) = cong suc (length-map f us)
-
     length-pairs : ∀ a b → + length (pairs a b) ≡ Nt a b
-    length-pairs a b = trans (cong +_ (trans (length-× (fixed a) (fixed b))
+    length-pairs a b = trans (cong +_ (trans (length-cartesian (fixed a) (fixed b))
         (cong₂ ℕ._*_ (trans (length-filterᵇ _ (vectors n)) (fixed-weight-count n a)) (trans (length-filterᵇ _ (vectors n)) (fixed-weight-count n b)))))
       (ZP.pos-* (choose n a) (choose n b))
 
     length-samples : + length samples ≡ N
-    length-samples = trans (cong +_ (trans (length-× (cartesianProduct (pairs a₁ b₁) (pairs a₂ b₂)) (pairs a₃ b₃)) (cong (ℕ._* length (pairs a₃ b₃)) (length-× (pairs a₁ b₁) (pairs a₂ b₂)))))
+    length-samples = trans (cong +_ (trans (length-cartesian (cartesianProduct (pairs a₁ b₁) (pairs a₂ b₂)) (pairs a₃ b₃)) (cong (ℕ._* length (pairs a₃ b₃)) (length-cartesian (pairs a₁ b₁) (pairs a₂ b₂)))))
       (trans (ZP.pos-* (length (pairs a₁ b₁) ℕ.* length (pairs a₂ b₂)) _)
         (cong₂ _*_ (trans (ZP.pos-* (length (pairs a₁ b₁)) _) (cong₂ _*_ (length-pairs a₁ b₁) (length-pairs a₂ b₂))) (length-pairs a₃ b₃)))
 
