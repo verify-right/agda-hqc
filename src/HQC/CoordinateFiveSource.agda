@@ -242,3 +242,28 @@ scaled-count-bias a₁ b₁ a₂ b₂ r i h₁ h₂ he = ZP.+-injective (trans l
     (cong₂ _+_ (ZP.pos-* key num) (trans (ZP.pos-* (2 *ℕ M.n) hits) (cong (_* + hits) (ZP.pos-* 2 M.n))))
   rearrange : ∀ n c h → n * c + ((+ 2 * n) * h) ≡ n * (c + + 2 * h)
   rearrange = solve-∀
+
+open import Probability.HypergeometricInverse using (ofℕ-add; ofℕ-mul)
+
+module NormalizedBias (a₁ b₁ a₂ b₂ r : ℕ)
+  (ha₁ : a₁ ≤ M.n) (hb₁ : b₁ ≤ M.n) (ha₂ : a₂ ≤ M.n) (hb₂ : b₂ ≤ M.n) (he : suc r ≤ M.n) where
+  module U = UniformSample a₁ b₁ a₂ b₂ r ha₁ hb₁ ha₂ hb₂ he
+  key = (choose M.n a₁ *ℕ choose M.n a₂) *ℕ choose M.n (suc r)
+  num = numerator M.n a₁ a₂ b₂ b₁ (suc r)
+  hits : Fin M.n → ℕ
+  hits i = count (λ s → A.actual-word s i) U.samples
+  probability : Fin M.n → Q.ℚ
+  probability i = R.Pr (R.weights U.distribution) (λ j → A.actual-word (lookup (U.first ∷ U.rest) j) i)
+
+  -- A division-free identity for the actual normalized coordinate law.
+  probability-bias : ∀ i →
+    2 *ℕ odd-terms M.n a₁ b₁ ≤ choose M.n b₁ →
+    2 *ℕ odd-terms M.n a₂ b₂ ≤ choose M.n b₂ →
+    2 *ℕ suc r ≤ M.n →
+    R.ofℕ key Q.* R.ofℕ num Q.+ R.ofℕ (2 *ℕ M.n) Q.* (probability i Q.* R.ofℕ U.size) ≡
+      R.ofℕ M.n Q.* R.ofℕ U.size
+  probability-bias i h₁ h₂ hw = trans
+    (cong (λ z → R.ofℕ key Q.* R.ofℕ num Q.+ R.ofℕ (2 *ℕ M.n) Q.* z) (U.probability-count i))
+    (trans (sym (trans (ofℕ-add (key *ℕ num) ((2 *ℕ M.n) *ℕ hits i))
+      (cong₂ Q._+_ (ofℕ-mul key num) (ofℕ-mul (2 *ℕ M.n) (hits i)))))
+      (trans (cong R.ofℕ (scaled-count-bias a₁ b₁ a₂ b₂ r i h₁ h₂ hw)) (ofℕ-mul M.n U.size)))

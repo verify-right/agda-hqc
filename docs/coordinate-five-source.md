@@ -50,3 +50,6 @@ probability comparison between different values of `n`.
 numbers: the composite bias numerator times the two secret shell sizes and
 error shell size, plus `2n` times the one-coordinate count, equals `n` times
 the total sample size. It uses the same explicit nonnegativity conditions.
+`NormalizedBias.probability-bias` transports the natural count identity to
+the actual normalized rational law. It clears the sample-size denominator
+and retains the same weight and nonnegativity hypotheses.
