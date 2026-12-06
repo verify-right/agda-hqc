@@ -36,6 +36,7 @@ import HQC.Implementation
 import HQC.ImplementationCorrect
 import HQC.ImplementationLevels
 import HQC.ImplementationSamplers
+import HQC.ImplementationWire
 import HQC.KeyFailure
 import HQC.KeygenSampler
 import HQC.LocatedDecoder
