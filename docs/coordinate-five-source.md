@@ -53,3 +53,7 @@ the total sample size. It uses the same explicit nonnegativity conditions.
 `NormalizedBias.probability-bias` transports the natural count identity to
 the actual normalized rational law. It clears the sample-size denominator
 and retains the same weight and nonnegativity hypotheses.
+`NormalizedBias.normalized-bias` cancels the positive shell factor and proves
+`numerator + 2p·denominator = denominator` over the rationals. The numerator
+and denominator are exactly those in `ParityBias.theorem-6`; the shell
+validity and nonnegative-bias assumptions remain explicit.

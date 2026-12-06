@@ -267,3 +267,62 @@ module NormalizedBias (a₁ b₁ a₂ b₂ r : ℕ)
     (trans (sym (trans (ofℕ-add (key *ℕ num) ((2 *ℕ M.n) *ℕ hits i))
       (cong₂ Q._+_ (ofℕ-mul key num) (ofℕ-mul (2 *ℕ M.n) (hits i)))))
       (trans (cong R.ofℕ (scaled-count-bias a₁ b₁ a₂ b₂ r i h₁ h₂ hw)) (ofℕ-mul M.n U.size)))
+
+  -- Cancel the positive secret/error shell factor. The resulting equation
+  -- states that 1 − 2p is the composite bias, without dividing by its
+  -- denominator.
+  open import Probability.ParityBias using (denominator)
+  import Data.Rational.Properties as QP
+  import Data.Nat.Tactic.RingSolver as NS
+  import Data.Rational.Tactic.RingSolver as QS
+
+  den = denominator M.n a₁ a₂ b₂ b₁ (suc r)
+  key-positive : 0 < key
+  key-positive = NP.*-mono-< (NP.*-mono-< (choose-positive M.n a₁ ha₁) (choose-positive M.n a₂ ha₂))
+    (choose-positive M.n (suc r) he)
+  key-rational-positive : Q.Positive (R.ofℕ key)
+  key-rational-positive with key | key-positive
+  ... | suc k | _ = R.ofℕ-suc-positive k
+
+  size-factor : U.size ≡ key *ℕ (choose M.n b₁ *ℕ choose M.n b₂)
+  size-factor = rearrange-size (choose M.n a₁) (choose M.n b₁) (choose M.n a₂) (choose M.n b₂) (choose M.n (suc r))
+    where
+    rearrange-size : ∀ a b c d e → ((a *ℕ b) *ℕ (c *ℕ d)) *ℕ e ≡ ((a *ℕ c) *ℕ e) *ℕ (b *ℕ d)
+    rearrange-size = NS.solve-∀
+
+  den-factor : R.ofℕ den ≡ (R.ofℕ (choose M.n b₁) Q.* R.ofℕ (choose M.n b₂)) Q.* R.ofℕ M.n
+  den-factor = trans (ofℕ-mul (choose M.n b₁ *ℕ choose M.n b₂) M.n)
+    (cong (Q._* R.ofℕ M.n) (ofℕ-mul (choose M.n b₁) (choose M.n b₂)))
+
+  normalized-bias : ∀ i →
+    2 *ℕ odd-terms M.n a₁ b₁ ≤ choose M.n b₁ →
+    2 *ℕ odd-terms M.n a₂ b₂ ≤ choose M.n b₂ →
+    2 *ℕ suc r ≤ M.n →
+    R.ofℕ num Q.+ (R.ofℕ 2 Q.* probability i) Q.* R.ofℕ den ≡ R.ofℕ den
+  normalized-bias i h₁ h₂ hw = cancel (trans
+    (cong (λ z → qkey Q.* (R.ofℕ num Q.+ (R.ofℕ 2 Q.* probability i) Q.* z)) den-factor)
+    (trans (rearrange qkey (R.ofℕ num) (R.ofℕ 2) (R.ofℕ M.n) (probability i) d)
+      (trans (cong (λ z → qkey Q.* R.ofℕ num Q.+ z) (cong₂ Q._*_ (sym (ofℕ-mul 2 M.n))
+        (cong (probability i Q.*_) (sym size-rational))))
+        (trans (probability-bias i h₁ h₂ hw)
+          (trans (cong (R.ofℕ M.n Q.*_) size-rational)
+            (trans (right qkey (R.ofℕ M.n) d) (cong (qkey Q.*_) (sym den-factor))))))))
+    where
+    qkey = R.ofℕ key
+    d = R.ofℕ (choose M.n b₁) Q.* R.ofℕ (choose M.n b₂)
+    size-rational : R.ofℕ U.size ≡ qkey Q.* d
+    size-rational = trans (cong R.ofℕ size-factor)
+      (trans (ofℕ-mul key (choose M.n b₁ *ℕ choose M.n b₂))
+        (cong (qkey Q.*_) (ofℕ-mul (choose M.n b₁) (choose M.n b₂))))
+    rearrange : ∀ k a two n p d →
+      k Q.* (a Q.+ (two Q.* p) Q.* (d Q.* n)) ≡
+        k Q.* a Q.+ (two Q.* n) Q.* (p Q.* (k Q.* d))
+    rearrange = QS.solve-∀
+    right : ∀ k n d → n Q.* (k Q.* d) ≡ k Q.* (d Q.* n)
+    right = QS.solve-∀
+    inverse = Q.1/_ qkey {{QP.pos⇒nonZero qkey {{key-rational-positive}}}}
+    remove : ∀ x → inverse Q.* (qkey Q.* x) ≡ x
+    remove x = trans (sym (QP.*-assoc inverse qkey x))
+      (trans (cong (Q._* x) (QP.*-inverseˡ qkey {{QP.pos⇒nonZero qkey {{key-rational-positive}}}})) (QP.*-identityˡ x))
+    cancel : ∀ {x y} → qkey Q.* x ≡ qkey Q.* y → x ≡ y
+    cancel {x} {y} eq = trans (sym (remove x)) (trans (cong (inverse Q.*_) eq) (remove y))
