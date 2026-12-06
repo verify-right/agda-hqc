@@ -74,6 +74,7 @@ import HQC.RunCount
 import HQC.Runs
 import HQC.RunsExamples
 import HQC.SaltedKEM
+import HQC.SeqProperties
 import HQC.Sampler
 import HQC.SamplerFailure
 import HQC.SecondMoment
