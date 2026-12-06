@@ -19,3 +19,9 @@ The result concerns the independent fixed-weight sources in [ePrint
 signed-count identity. Normalizing it to a probability and deriving the
 paper's monotonicity claims require further arguments. It makes no claim
 that distinct noise coordinates are independent.
+
+`actual-length` counts the five-source sample as the product of its five
+binomial shell sizes. `five-source-count` states that the signed count plus
+twice the number of one-coordinates equals that total. The identity requires
+no division and remains valid if a weight describes an empty shell. To read
+it as a probability, the total sample count must be nonzero.

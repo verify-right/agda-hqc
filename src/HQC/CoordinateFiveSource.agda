@@ -74,3 +74,35 @@ five-source-character : ∀ a₁ b₁ a₂ b₂ r (i : Fin (suc predN)) →
 five-source-character a₁ b₁ a₂ b₂ r i = trans (product-characters a₁ b₁ a₂ b₂ (suc r) i)
   (cong (((+ choose M.n a₁ * (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)) *
     (+ choose M.n a₂ * (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂))) *_) (error-character r i))
+
+open import Data.Nat.Base using () renaming (_*_ to _*ℕ_)
+open import Probability.ListTotals using (length-cartesian)
+
+-- The sample is a product of the five fixed-weight source lists.
+fixed-length : ∀ a → length (M.fixed a) ≡ choose M.n a
+fixed-length a = trans (length-filterᵇ (λ e → weight e ≡ᵇ a) (vectors M.n)) (fixed-weight-count M.n a)
+
+pairs-length : ∀ a b → length (M.pairs a b) ≡ choose M.n a *ℕ choose M.n b
+pairs-length a b = trans (length-cartesian (M.fixed a) (M.fixed b))
+  (cong₂ _*ℕ_ (fixed-length a) (fixed-length b))
+
+actual-length : ∀ a₁ b₁ a₂ b₂ b₃ → length (A.actual a₁ b₁ a₂ b₂ b₃) ≡
+  ((choose M.n a₁ *ℕ choose M.n b₁) *ℕ (choose M.n a₂ *ℕ choose M.n b₂)) *ℕ choose M.n b₃
+actual-length a₁ b₁ a₂ b₂ b₃ = trans
+  (length-cartesian (cartesianProduct (M.pairs a₁ b₁) (M.pairs a₂ b₂)) (M.fixed b₃))
+  (cong₂ _*ℕ_ (trans (length-cartesian (M.pairs a₁ b₁) (M.pairs a₂ b₂))
+    (cong₂ _*ℕ_ (pairs-length a₁ b₁) (pairs-length a₂ b₂))) (fixed-length b₃))
+
+-- The signed count and twice the number of one-coordinates add to the
+-- total number of samples, without division or nonzero assumptions.
+five-source-count : ∀ a₁ b₁ a₂ b₂ r (i : Fin (suc predN)) →
+  (((+ choose M.n a₁ * (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)) *
+     (+ choose M.n a₂ * (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂))) *
+       (+ choose M.n (suc r) - + 2 * + choose predN r)) +
+    + 2 * + count (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)) ≡
+  + (((choose M.n a₁ *ℕ choose M.n b₁) *ℕ (choose M.n a₂ *ℕ choose M.n b₂)) *ℕ choose M.n (suc r))
+five-source-count a₁ b₁ a₂ b₂ r i = trans
+  (cong (_+ + 2 * + count (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)))
+    (sym (five-source-character a₁ b₁ a₂ b₂ r i)))
+  (trans (χ-count (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)))
+    (cong +_ (actual-length a₁ b₁ a₂ b₂ (suc r))))

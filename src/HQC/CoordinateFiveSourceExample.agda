@@ -11,3 +11,8 @@ import HQC.RotationLaw 0 as A
 -- At length one, the only error word of weight one is one.
 deterministic-one : χ (λ s → A.actual-word s zero) (A.actual 0 0 0 0 1) ≡ -[1+ 0 ]
 deterministic-one = trans (One.five-source-character 0 0 0 0 0 zero) refl
+
+open import Data.Integer.Base using (+_)
+open import Probability.FixedWeight using (count)
+one-error-count : + 2 Data.Integer.Base.* + count (λ s → A.actual-word s zero) (A.actual 0 0 0 0 1) ≡ + 2
+one-error-count = refl
