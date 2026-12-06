@@ -38,3 +38,10 @@ requires an integer-to-rational arithmetic bridge.
 monotonicity theorem: when `2w ≤ n`, multiplying its character by `n` gives
 `(n − 2w) C(n,w)`. The proof uses binomial absorption and keeps the
 nonnegativity condition needed for natural subtraction explicit.
+
+`scaled-character-bias` also identifies the complete five-source character
+with the numerator used in `ParityBias.theorem-6`, after multiplying by `n`.
+The two product-character biases must be nonnegative and `2w ≤ n`; the two
+secret shell sizes and the error shell size remain as multiplicative factors.
+The statement is an exact integer count and does not itself prove a
+probability comparison between different values of `n`.

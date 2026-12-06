@@ -173,3 +173,42 @@ error-scaled-bias r i bound = trans (cong (+ M.n *_) (error-character r i))
   algebra₂ = solve-∀
   difference : + M.n - + 2 * + suc r ≡ + (M.n ∸ (2 *ℕ suc r))
   difference = trans (cong (+ M.n -_) (sym (ZP.pos-* 2 (suc r)))) (ZP.⊖-≥ bound)
+
+open import Probability.ParityBias using (bias-num; numerator)
+open import Probability.ParityMonotone using (odd-terms)
+
+-- A nonnegative product parity character is its natural bias numerator.
+product-bias : ∀ a b → 2 *ℕ odd-terms M.n a b ≤ choose M.n b →
+  + choose M.n b - + 2 * + odd-count M.n a b ≡ + bias-num M.n a b
+product-bias a b bound = trans
+  (cong (+ choose M.n b -_) (sym (ZP.pos-* 2 (odd-count M.n a b))))
+  (trans (ZP.m-n≡m⊖n (choose M.n b) (2 *ℕ odd-count M.n a b)) (ZP.⊖-≥ bound))
+
+-- Averaging over the two independent fixed-weight secret keys contributes
+-- their shell sizes; the remaining factors are exactly the numerator of
+-- the composite bias used in the length-monotonicity theorem.
+scaled-character-bias : ∀ a₁ b₁ a₂ b₂ r (i : Fin M.n) →
+  2 *ℕ odd-terms M.n a₁ b₁ ≤ choose M.n b₁ →
+  2 *ℕ odd-terms M.n a₂ b₂ ≤ choose M.n b₂ →
+  2 *ℕ suc r ≤ M.n →
+  + M.n * χ (λ s → A.actual-word s i) (A.actual a₁ b₁ a₂ b₂ (suc r)) ≡
+    + ((choose M.n a₁ *ℕ choose M.n a₂) *ℕ choose M.n (suc r)) *
+      + numerator M.n a₁ a₂ b₂ b₁ (suc r)
+scaled-character-bias a₁ b₁ a₂ b₂ r i h₁ h₂ he =
+  trans (cong (+ M.n *_) (product-characters a₁ b₁ a₂ b₂ (suc r) i))
+  (trans (reorder (+ M.n) (+ choose M.n a₁) (+ choose M.n a₂)
+      (+ choose M.n b₁ - + 2 * + odd-count M.n a₁ b₁)
+      (+ choose M.n b₂ - + 2 * + odd-count M.n a₂ b₂) (χ (λ e → e i) (M.fixed (suc r))))
+      (trans (cong₂ _*_ (cong₂ _*_ (cong (+ choose M.n a₁ *_) (product-bias a₁ b₁ h₁))
+        (cong (+ choose M.n a₂ *_) (product-bias a₂ b₂ h₂))) (error-scaled-bias r i he))
+        (trans (reorder-final (+ choose M.n a₁) (+ bias-num M.n a₁ b₁)
+          (+ choose M.n a₂) (+ bias-num M.n a₂ b₂) (+ (M.n ∸ (2 *ℕ suc r))) (+ choose M.n (suc r)))
+          (cong₂ _*_ (embed3 (choose M.n a₁) (choose M.n a₂) (choose M.n (suc r)))
+            (embed3 (bias-num M.n a₁ b₁) (bias-num M.n a₂ b₂) (M.n ∸ (2 *ℕ suc r)))))))
+  where
+  reorder : ∀ n a b x y e → n * ((a * x) * (b * y) * e) ≡ ((a * x) * (b * y)) * (n * e)
+  reorder = solve-∀
+  reorder-final : ∀ a x b y w c → ((a * x) * (b * y)) * (w * c) ≡ ((a * b) * c) * ((x * y) * w)
+  reorder-final = solve-∀
+  embed3 : ∀ a b c → (+ a * + b) * + c ≡ + ((a *ℕ b) *ℕ c)
+  embed3 a b c = trans (cong (_* + c) (sym (ZP.pos-* a b))) (sym (ZP.pos-* (a *ℕ b) c))
