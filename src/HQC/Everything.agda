@@ -34,6 +34,7 @@ import HQC.KeyEquation
 import HQC.KeygenRejection
 import HQC.Implementation
 import HQC.ImplementationCorrect
+import HQC.ImplementationEncoding
 import HQC.ImplementationLevels
 import HQC.ImplementationSamplers
 import HQC.ImplementationWire
