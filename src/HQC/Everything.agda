@@ -113,3 +113,5 @@ import HQC.ReliabilityTailExample
 import HQC.ThresholdRS
 
 import HQC.CompressionBounds
+
+import HQC.CoordinateBias
