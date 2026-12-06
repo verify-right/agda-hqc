@@ -31,11 +31,16 @@ constructs this image and proves the preliminary bound
 `C(n,w)^2 · C(n,wr)^6`. Its `contained` theorem proves that every such
 difference also belongs to the unrestricted image. The
 [example](../src/HQC/SameKeyDifferenceExample.agda) checks both membership
-and inclusion for zero-weight words of length one. This count does not yet
-use the smaller difference shells in the paper's Theorem 1.
+and inclusion for zero-weight words of length one.
 
 For fixed secret words, `HQC.PKE.Core.noise-add` proves that XORing two
 noise words equals applying the noise map to the three pairwise XORs of
 their ephemeral and error inputs. `SameKeyDifferenceCount.factorization`
-specializes this identity to the vector enumeration above. It is the
-algebraic step needed to count the smaller difference shells.
+specializes this identity to the vector enumeration above. Each pairwise
+XOR belongs to a shell of weight `2j` with `j ≤ wr`. Consequently,
+`HQC.SameKeyShellCount.theorem-1-count` proves the sharper bound
+`C(n,w)^2 · (Σ_{j=0}^{wr} C(n,2j))^3` for the actual same-key difference
+image. It constructs a five-component shell image, proves that every actual
+difference belongs to it, and counts the image by its valid inputs. The
+[length-one example](../src/HQC/SameKeyShellExample.agda) instantiates the
+bound. The logarithmic dimension estimate remains separate.

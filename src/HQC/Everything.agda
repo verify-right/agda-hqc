@@ -130,3 +130,4 @@ import HQC.Antipodal
 import HQC.AntipodalExample
 import HQC.DifferenceCountExample
 import HQC.SameKeyDifferenceExample
+import HQC.SameKeyShellExample
