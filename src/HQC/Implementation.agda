@@ -249,6 +249,20 @@ module Layouts (n ℓ uBytes vBytes : ℕ) where
   parsePublic ek = take 32 ek , take n (bits (drop 32 ek))
 
 ------------------------------------------------------------------------
+-- `hqc_pke_decrypt`: decode(v − truncate(u·y)).
+
+module Decryption (n n₁ copies wire uBytes vBytes : ℕ) {M : Set}
+                  (decode : (Fin n₁ × Fin copies × Vec Bool 7 → Bool) → M) where
+  open Wire n₁ copies using (fromWire)
+  open Layouts n wire uBytes vBytes using (parse)
+
+  decrypt : List ℕ → Bytes → M
+  decrypt y c = decode (fromWire (xorBits v (take wire (multiply n y u))))
+    where
+    u = proj₁ (parse c)
+    v = proj₂ (parse c)
+
+------------------------------------------------------------------------
 -- One parameter set.
 
 module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
@@ -259,6 +273,7 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
 
   open Wire n₁ copies
   open Layouts n wire uBytes vBytes
+  open Decryption n n₁ copies wire uBytes vBytes decode public
 
   -- `vect_set_random`: the first n bits of the stream.
   random : Bytes → Bits
@@ -286,13 +301,6 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
 
   encrypt : Bytes → Vec Byte k → Bytes → Bytes
   encrypt ek m θ = serialize (encryptWords ek m θ)
-
-  -- `hqc_pke_decrypt`: decode(v − truncate(u·y)).
-  decrypt : List ℕ → Bytes → Vec Byte k
-  decrypt y c = decode (fromWire (xorBits v (take wire (multiply n y u))))
-    where
-    u = proj₁ (parse c)
-    v = proj₂ (parse c)
 
   equal : Bytes → Bytes → Bool
   equal [] [] = true
