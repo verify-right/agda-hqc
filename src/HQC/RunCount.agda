@@ -20,7 +20,7 @@ module HQC.RunCount (m : ℕ) where
 open import Data.Nat.Base using (zero; _+_; _*_; _%_; _≡ᵇ_; _<_; _≤_; s≤s; z≤n)
 import Data.Nat.Properties as NP
 import Data.Nat.DivMod as D
-open import Data.Bool.Base using (Bool; true; false; not; _∧_; if_then_else_)
+open import Data.Bool.Base using (Bool; true; false; not; _∧_; _xor_; if_then_else_)
 open import Data.Fin.Base as F using (Fin; toℕ)
 import Data.Fin.Properties as FP
 open import Data.Sum.Base using (inj₁; inj₂)
@@ -123,6 +123,41 @@ runs-rotate t x = trans (weight-cong {n} (λ s → cong (λ i → x (s ⊕ t) �
 
 runs-cong : ∀ {x y : Vector n} → (∀ i → x i ≡ y i) → runs x ≡ runs y
 runs-cong e = weight-cong {n} (λ t → cong₂ (λ a b → a ∧ not b) (e t) (e (t ⊕ wrap 1)))
+
+-- Rotating a word preserves its weight.
+weight-rotate : ∀ t (x : Vector n) → weight (λ s → x (s ⊕ t)) ≡ weight x
+weight-rotate t x = weight-permute (rotation t) x
+
+-- |x ⊕ rot_d x| = 2·E(d): the ones of x leaving and entering under the
+-- shift are equally many, since rotation preserves weight. For d = 1 this
+-- is 2·runs(x); in HQC it is the weight of the column sum of two rotated
+-- rows of the key matrix.
+xor-ends : ∀ d (x : Vector n) → weight (λ t → x t xor x (t ⊕ d)) ≡ 2 * ends d x
+xor-ends d x =
+  trans (parts x (λ t → x (t ⊕ d)))
+  (cong (ends d x +_) (trans (sym (NP.+-identityʳ _)) (cong (_+ 0) entering)))
+  where
+  parts : ∀ {k} (a b : Vector k) → weight (λ t → a t xor b t) ≡ weight (λ t → a t ∧ not (b t)) + weight (λ t → not (a t) ∧ b t)
+  parts {zero} a b = refl
+  parts {suc k} a b with a F.zero | b F.zero
+  ... | false | false = parts (λ t → a (F.suc t)) (λ t → b (F.suc t))
+  ... | true | true = parts (λ t → a (F.suc t)) (λ t → b (F.suc t))
+  ... | true | false = cong suc (parts (λ t → a (F.suc t)) (λ t → b (F.suc t)))
+  ... | false | true = trans (cong suc (parts (λ t → a (F.suc t)) (λ t → b (F.suc t)))) (sym (NP.+-suc _ _))
+  split₂ : ∀ {k} (a b : Vector k) → weight b ≡ weight (λ t → a t ∧ b t) + weight (λ t → not (a t) ∧ b t)
+  split₂ {zero} a b = refl
+  split₂ {suc k} a b with a F.zero | b F.zero
+  ... | true | false = split₂ (λ t → a (F.suc t)) (λ t → b (F.suc t))
+  ... | false | false = split₂ (λ t → a (F.suc t)) (λ t → b (F.suc t))
+  ... | true | true = cong suc (split₂ (λ t → a (F.suc t)) (λ t → b (F.suc t)))
+  ... | false | true = trans (cong suc (split₂ (λ t → a (F.suc t)) (λ t → b (F.suc t)))) (sym (NP.+-suc _ _))
+  A = weight (λ t → x t ∧ x (t ⊕ d))
+  entering : weight (λ t → not (x t) ∧ x (t ⊕ d)) ≡ ends d x
+  entering = NP.+-cancelˡ-≡ A _ _
+    (trans (sym (split₂ x (λ t → x (t ⊕ d))))
+    (trans (weight-rotate d x) (HQC.Runs.split (suc m) d x)))
+    where import HQC.Runs
+
 
 ------------------------------------------------------------------------
 -- Double counting.
