@@ -95,3 +95,10 @@ checked arithmetic conditions and enough remaining product weight to align
 successive models. `build` constructs such a path from indexed certificates;
 `decreasing-path` proves its final probability is strictly below its initial
 probability. The polynomial guard is still a hypothesis at each step.
+
+`CoordinateRedistributionParameters` constructs certified paths for the
+three parameter sets checked by `Redistribution.hqc-128`, `hqc-192`, and
+`hqc-256`: respectively 9, 14 and 18 steps. The paths include the arithmetic
+alignment proofs and reuse the checked guards. The generic `decreasing-path`
+theorem applies to any such path; specializing its final probability
+expression at these large lengths may require substantial normalization.
