@@ -111,3 +111,5 @@ import HQC.ReedMullerCanonical
 import HQC.ReedMullerReliability
 import HQC.ReliabilityTailExample
 import HQC.ThresholdRS
+
+import HQC.CompressionBounds
