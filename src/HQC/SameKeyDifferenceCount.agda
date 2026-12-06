@@ -9,7 +9,9 @@ open import Data.Nat.Base using (_≤_; _≡ᵇ_; _*_; _^_)
 open import Data.Fin.Base using (Fin)
 open import Data.Product.Base using (_,_ )
 open import Data.Vec.Base as V using (Vec; []; _∷_; lookup)
+import Data.Vec.Properties as VP
 open import Relation.Binary.PropositionalEquality using (_≡_; subst)
+open import Coding.Binary using (_⊞_)
 open import Probability.Finite using (Finite; product)
 open import Probability.FixedWeight using (weight; count; choose)
 open import Probability.TupleImages using (module Enumerated)
@@ -33,6 +35,14 @@ expand (x ∷ y ∷ r₁ ∷ r₂ ∷ e ∷ r₁′ ∷ r₂′ ∷ e′ ∷ [])
 
 difference : Tuple → WordVec
 difference xs = Global.difference (expand xs)
+
+-- The same-key difference depends only on three XOR differences.
+factorization : ∀ x y r₁ r₂ e s₁ s₂ f →
+  difference (x ∷ y ∷ r₁ ∷ r₂ ∷ e ∷ s₁ ∷ s₂ ∷ f ∷ []) ≡
+  V.tabulate (Global.Core.noise (lookup x) (lookup y)
+    (lookup r₁ ⊞ lookup s₁) (lookup r₂ ⊞ lookup s₂) (lookup e ⊞ lookup f))
+factorization x y r₁ r₂ e s₁ s₂ f = VP.tabulate-cong
+  (λ i → Global.Core.noise-add (lookup x) (lookup y) (lookup r₁) (lookup r₂) (lookup e) (lookup s₁) (lookup s₂) (lookup f) i)
 module Image = Enumerated W W 8 component difference
 open Image using (image; covered; complete; cardinality) public
 

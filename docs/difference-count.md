@@ -33,3 +33,9 @@ difference also belongs to the unrestricted image. The
 [example](../src/HQC/SameKeyDifferenceExample.agda) checks both membership
 and inclusion for zero-weight words of length one. This count does not yet
 use the smaller difference shells in the paper's Theorem 1.
+
+For fixed secret words, `HQC.PKE.Core.noise-add` proves that XORing two
+noise words equals applying the noise map to the three pairwise XORs of
+their ephemeral and error inputs. `SameKeyDifferenceCount.factorization`
+specializes this identity to the vector enumeration above. It is the
+algebraic step needed to count the smaller difference shells.

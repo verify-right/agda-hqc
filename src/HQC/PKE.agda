@@ -27,6 +27,11 @@ module Core (predN : ℕ) {I : Set} (keep : I → Fin (suc predN)) where
     (S.sum-cong n _ _ (λ t → Law.distribˡ (a t) (b (Shift.shift t i)) (c (Shift.shift t i))))
     (S.sum-add n (λ t → a t ∧ b (Shift.shift t i)) (λ t → a t ∧ c (Shift.shift t i)))
 
+  distribute-left : ∀ a b c → ((a ⊞ b) ⋆ c) ≐ ((a ⋆ c) ⊞ (b ⋆ c))
+  distribute-left a b c i = trans
+    (S.sum-cong n _ _ (λ t → Law.distribʳ (c (Shift.shift t i)) (a t) (b t)))
+    (S.sum-add n (λ t → a t ∧ c (Shift.shift t i)) (λ t → b t ∧ c (Shift.shift t i)))
+
   Codeword = I → Bool
 
   _⊕ᵢ_ : Codeword → Codeword → Codeword
@@ -49,6 +54,19 @@ module Core (predN : ℕ) {I : Set} (keep : I → Fin (suc predN)) where
 
   noise : Word n → Word n → Word n → Word n → Word n → Codeword
   noise x y r₁ r₂ e = project (((r₂ ⋆ x) ⊞ (y ⋆ r₁)) ⊞ e)
+
+  -- With the secret words fixed, the noise map is XOR-linear in the
+  -- three ephemeral/error inputs.
+  noise-add : ∀ x y r₁ r₂ e s₁ s₂ f i →
+    (noise x y r₁ r₂ e i xor noise x y s₁ s₂ f i) ≡
+    noise x y (r₁ ⊞ s₁) (r₂ ⊞ s₂) (e ⊞ f) i
+  noise-add x y r₁ r₂ e s₁ s₂ f i = trans
+    (trans (Add.medial (((r₂ ⋆ x) (keep i)) xor ((y ⋆ r₁) (keep i))) (e (keep i))
+      (((s₂ ⋆ x) (keep i)) xor ((y ⋆ s₁) (keep i))) (f (keep i)))
+      (cong (_xor (e (keep i) xor f (keep i)))
+        (Add.medial ((r₂ ⋆ x) (keep i)) ((y ⋆ r₁) (keep i)) ((s₂ ⋆ x) (keep i)) ((y ⋆ s₁) (keep i)))))
+    (cong (λ z → z xor (e (keep i) xor f (keep i)))
+      (cong₂ _xor_ (E.sym (distribute-left r₂ s₂ x (keep i))) (E.sym (distribute y r₁ s₁ (keep i)))))
 
   private
     cancel : ∀ a b e t → (((a xor t) xor e) xor (b xor t)) ≡ ((a xor b) xor e)
