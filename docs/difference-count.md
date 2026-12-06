@@ -44,3 +44,18 @@ image. It constructs a five-component shell image, proves that every actual
 difference belongs to it, and counts the image by its valid inputs. The
 [length-one example](../src/HQC/SameKeyShellExample.agda) instantiates the
 bound. The logarithmic dimension estimate remains separate.
+
+`HQC.KnownKeyGilbert` uses that difference set as the forbidden set in the
+constructive Gilbert scan. Given one secret word of weight `w` and one
+error word of weight `wr`, it constructs a binary linear code and proves
+
+```text
+2^n ≤ |C| · C(n,w)^2 · (Σ_{j=0}^{wr} C(n,2j))^3.
+```
+
+The supplied words witness that the relevant sets are nonempty. The theorem
+`unique-correction` proves uniqueness for each known pair of secret words
+and each pair of valid HQC errors. The
+[length-one instance](../src/HQC/KnownKeyGilbertExample.agda) checks the
+construction and theorem. The scan is finite; no efficiency guarantee for
+the construction or decoding algorithm follows.
