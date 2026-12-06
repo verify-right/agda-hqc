@@ -125,23 +125,23 @@ private
   errors-xor [] b c = refl
   errors-xor (a ∷ as) b c = cong₂ _+_ (miss-xor a b c) (errors-xor as b c)
 
-  phase-xor : ∀ h k b c → phase h b xor phase k c ≡ phase (h xor k) (b xor c)
-  phase-xor false false false false = refl
-  phase-xor false false false true = refl
-  phase-xor false false true false = refl
-  phase-xor false false true true = refl
-  phase-xor false true false false = refl
-  phase-xor false true false true = refl
-  phase-xor false true true false = refl
-  phase-xor false true true true = refl
-  phase-xor true false false false = refl
-  phase-xor true false false true = refl
-  phase-xor true false true false = refl
-  phase-xor true false true true = refl
-  phase-xor true true false false = refl
-  phase-xor true true false true = refl
-  phase-xor true true true false = refl
-  phase-xor true true true true = refl
+phase-xor : ∀ h k b c → phase h b xor phase k c ≡ phase (h xor k) (b xor c)
+phase-xor false false false false = refl
+phase-xor false false false true = refl
+phase-xor false false true false = refl
+phase-xor false false true true = refl
+phase-xor false true false false = refl
+phase-xor false true false true = refl
+phase-xor false true true false = refl
+phase-xor false true true true = refl
+phase-xor true false false false = refl
+phase-xor true false false true = refl
+phase-xor true false true false = refl
+phase-xor true false true true = refl
+phase-xor true true false false = refl
+phase-xor true true false true = refl
+phase-xor true true true false = refl
+phase-xor true true true true = refl
 
 -- d(e ⊕ c(x), c(m)) = d(e, c(m ⊕ x)).
 shift : ∀ {d r} (e : Block d r) (x m : Symbol d) → distance (e ⊞ encode r x) m ≡ distance e (m ⊕ˢ x)
