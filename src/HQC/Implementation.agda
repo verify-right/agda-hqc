@@ -144,6 +144,41 @@ deduplicate′-spec i (s ∷ ss) rewrite deduplicate′-spec (suc i) ss with mem
 ... | false = refl
 
 ------------------------------------------------------------------------
+-- Fixed-weight samplers on ring length n.
+
+module _ (n : ℕ) .{{_ : NonZero n}} where
+
+  -- `vect_generate_random_support1`: 24-bit candidates c < T, reduced
+  -- mod n, repeats skipped; m positions are still missing. The reference
+  -- reduces with `barrett_reduce`, which computes c mod n for c < 2³²
+  -- (`Barrett.barrett-correct`).
+  support1 : (T m : ℕ) → List ℕ → List ℕ → Maybe (List ℕ × List ℕ)
+  support1 T zero chosen cs = just (chosen , cs)
+  support1 T (suc m) chosen [] = nothing
+  -- Matching, not `if_then_else_`: the strict JavaScript backend evaluates
+  -- both arguments of a function.
+  support1 T (suc m) chosen (c ∷ cs) with (c <ᵇ T) ∧ not (member (c % n) chosen)
+  ... | true = support1 T m (c % n ∷ chosen) cs
+  ... | false = support1 T (suc m) chosen cs
+
+  -- `hqc_pke_keygen`: y, then x, of weight ω each, from one candidate stream.
+  keypair : (T ω : ℕ) → List ℕ → Maybe (List ℕ × List ℕ)
+  keypair T ω cs with support1 T ω L.[] cs
+  ... | nothing = nothing
+  ... | just (y , rest) with support1 T ω L.[] rest
+  ...   | nothing = nothing
+  ...   | just (x , _) = just (y , x)
+
+  -- `vect_generate_random_support2`: support[i] = i + ⌊word_i·(n − i)/2³²⌋,
+  -- then the backward repair of `FloydSupport.deduplicate`.
+  values : ℕ → List ℕ → List ℕ
+  values i [] = []
+  values i (x ∷ xs) = (i + (x * (n ∸ i)) / 2 ^ 32) ∷ values (suc i) xs
+
+  support2 : List ℕ → List ℕ
+  support2 ws = deduplicate′ 0 (values 0 ws)
+
+------------------------------------------------------------------------
 -- Product of a sparse word (support ts) and a dense word v of length n in
 -- F₂[X]/(Xⁿ − 1): Σ_{t ∈ ts} Xᵗ·v. Coordinate i of Xᵗ·v is v((n − t + i) mod n),
 -- the summand of `Sparse.multiplyAt`.
@@ -202,27 +237,6 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
 
   open Wire n₁ copies
 
-  -- `vect_generate_random_support1`: 24-bit candidates c < T, reduced
-  -- mod n, repeats skipped. The reference reduces with `barrett_reduce`,
-  -- which computes c mod n for c < 2³² (`Barrett.barrett-correct`).
-  support1 : ℕ → List ℕ → List ℕ → Maybe (List ℕ × List ℕ)
-  support1 zero chosen cs = just (chosen , cs)
-  support1 (suc m) chosen [] = nothing
-  -- Matching, not `if_then_else_`: the strict JavaScript backend evaluates
-  -- both arguments of a function.
-  support1 (suc m) chosen (c ∷ cs) with (c <ᵇ T) ∧ not (member (c % n) chosen)
-  ... | true = support1 m (c % n ∷ chosen) cs
-  ... | false = support1 (suc m) chosen cs
-
-  -- `vect_generate_random_support2`: support[i] = i + ⌊word_i·(n − i)/2³²⌋,
-  -- then the backward repair of `FloydSupport.deduplicate`.
-  values : ℕ → List ℕ → List ℕ
-  values i [] = []
-  values i (x ∷ xs) = (i + (x * (n ∸ i)) / 2 ^ 32) ∷ values (suc i) xs
-
-  support2 : List ℕ → List ℕ
-  support2 ws = deduplicate′ 0 (values 0 ws)
-
   -- `vect_set_random`: the first n bits of the stream.
   random : Bytes → Bits
   random seed = take n (bits (xof seed uBytes))
@@ -230,11 +244,9 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
   -- `hqc_pke_keygen`: (ek, y) with ek = seed_ek ‖ (x + y·h).
   keygenPKE : Bytes → Maybe (Bytes × List ℕ)
   keygenPKE seed with sha3-512 (seed ++ byte 2 ∷ [])
-  ... | pair with support1 ω L.[] (numbers 3 fuel (xof (take 32 pair) (3 * fuel)))
+  ... | pair with keypair n T ω (numbers 3 fuel (xof (take 32 pair) (3 * fuel)))
   ...   | nothing = nothing
-  ...   | just (y , rest) with support1 ω L.[] rest
-  ...     | nothing = nothing
-  ...     | just (x , _) = just (drop 32 pair ++ bytes uBytes (xorBits (indicator n x) (multiply n y (random (drop 32 pair)))) , y)
+  ...   | just (y , x) = just (drop 32 pair ++ bytes uBytes (xorBits (indicator n x) (multiply n y (random (drop 32 pair)))) , y)
 
   -- `hqc_pke_encrypt`: u ‖ v.
   encrypt : Bytes → Vec Byte k → Bytes → Bytes
@@ -243,9 +255,9 @@ module Level (n : ℕ) .{{_ : NonZero n}} (ω ωr ωe T : ℕ)
     h = random (take 32 ek)
     s = take n (bits (drop 32 ek))
     ws = numbers 4 (ωr + ωe + ωr) (xof θ (4 * (ωr + ωe + ωr)))
-    r₂ = support2 (L.take ωr ws)
-    e = support2 (L.take ωe (L.drop ωr ws))
-    r₁ = support2 (L.drop (ωr + ωe) ws)
+    r₂ = support2 n (L.take ωr ws)
+    e = support2 n (L.take ωe (L.drop ωr ws))
+    r₁ = support2 n (L.drop (ωr + ωe) ws)
     u = xorBits (indicator n r₁) (multiply n r₂ h)
     v = xorBits (toWire (encode m)) (take wire (xorBits (multiply n r₂ s) (indicator n e)))
 
