@@ -270,7 +270,7 @@ Each part of the implementation is proved equal to a specification:
 | `vect_generate_random_support1` (y, then x) | `support1`, `keypair` | `KeygenSampler.Candidates.keygen` (`RejectionSampling.Sampler.run`) | `ImplementationSamplers.Keygen.keypair-spec` |
 | `barrett_reduce` | `_%_` | `Barrett.barrett` | `ImplementationBarrett.Level.candidates` |
 | `vect_generate_random_support2` | `support2` | `FloydLemire.sample` | `ImplementationSamplers.Encryption.support2-spec` |
-| sampler outputs | lists of positions | membership words | `ImplementationSupports` (`keypair-supports`, `support2-supports`, `expand-member`) |
+| sampler outputs | lists of positions | membership words | `ImplementationSupports` (`keypair-supports`; `support2-supports` from `FloydSupport.support-distinct`, `support-range`; `expand-member`) |
 | `vect_mul` | `multiply` (rotations) | `Sparse.multiplyAt`, `PKE.Core._⋆_` | `ImplementationCorrect.multiply-spec`, `ImplementationPKE.product-spec` |
 | code word layout | `toWire`, `fromWire` | `Concatenated.Family.wire` with `wireBit` | `ImplementationWire.Layout` (`toWire-spec`, `fromWire-spec`, `fromWire-toWire`) |
 | `hqc_*_to_string`, `_from_string` | `bytes`, `serialize`, `parse`, `publicKey`, `parsePublic` | `Serialization.Layout` | `ImplementationEncoding.SpecLayout` (`bytes-serialize`, `take-parse`), `LayoutProperties` (`parse-serialize`, `parsePublic-publicKey`, `serialize-parse`) |

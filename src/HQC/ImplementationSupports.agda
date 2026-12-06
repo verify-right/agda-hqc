@@ -46,7 +46,6 @@ private
   ≡ᵇ-refl zero = refl
   ≡ᵇ-refl (suc a) = ≡ᵇ-refl a
 
-
   ∧-true : ∀ {a b} → a ∧ b ≡ true → a ≡ true × b ≡ true
   ∧-true {true} {true} e = refl , refl
 
