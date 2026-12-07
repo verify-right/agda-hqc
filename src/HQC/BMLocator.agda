@@ -107,7 +107,7 @@ module Pattern {s} (xs es : Vec Byte s) (ds : Distinct xs) (nz : ∀ i → looku
     S.locator t (sample y 0 (t + t)) ≡ padRight (s≤s cap) 0𝔽 (Fny.locator xs)
   locator-correct t cap with BM.Sequence.solve xs es ds nz t cap (t + t)
   ... | BM.Sequence.solution d f c eq = trans eq (trans (padded (s≤s cap) f small-degree)
-    (cong (padRight (s≤s cap) 0𝔽) (identify p (BM.Sequence.Connection.norm c) rows)))
+    (cong (padRight (s≤s cap) 0𝔽) (identify p (I.Connection.norm c) rows)))
     where
     module I = BM.Sequence xs es ds nz
     p = prefix (suc s) f

@@ -26,3 +26,17 @@ current discrepancy is nonzero, then `b ≤ t`. Otherwise `d + t ≤ m`;
 commuting the two convolutions makes every term vanish and contradicts
 the discrepancy. The reference recurrence need only hold on the specified
 finite prefix.
+
+`HQC.BMInvariant.Finite` applies this fit lemma to the existing
+Berlekamp–Massey walk. If a normalized coefficient stream of degree at
+most `t` satisfies the recurrence from `t` to the end of the input, the
+executable locator is normalized and satisfies every recurrence row in
+that interval (`locator-normalized` and `locator-recurrence`). The
+reference recurrence need not hold beyond the input. The older
+`Sequence.solve` interface still supplies the original error-node argument,
+and `HQC.BMLocator.Pattern.locator-correct` continues to check.
+
+`HQC.BMFiniteExample` runs the locator on four zero syndromes with capacity
+one and checks the resulting register and recurrence. This example does
+not cover arbitrary syndromes; the invariant supplies that guarantee under
+the stated recurrence hypothesis.
