@@ -63,3 +63,16 @@ kernel-count {n} base f out = trans (count-cong point (vectors n))
   ... | false = refl
   ... | true = compare (weight (λ i → base i xor e i)) (weight base + f) out (2 * common base e)
     (trans (xor-weight base e) (cong (weight base +_) (N.≡ᵇ⇒≡ (weight e) f (subst T (sym test) tt))))
+
+open import Data.Bool.Base using (_∧_)
+open import Probability.WordMoments using (common-xor)
+
+-- The same identity holds inside any region, independently of other
+-- regions. One shared flip vector retains all cross-region dependence.
+region-after-flips : ∀ {n} (base flips region : Vector n) f v y →
+  common flips region ≡ f → common base region ≡ v →
+  common (λ i → base i ∧ flips i) region ≡ y →
+  common (λ i → base i xor flips i) region + 2 * y ≡ v + f
+region-after-flips base flips region f v y flip-region base-region both =
+  trans (cong (λ z → common (λ i → base i xor flips i) region + 2 * z) (sym both))
+    (trans (sym (common-xor base flips region)) (cong₂ _+_ base-region flip-region))

@@ -12,3 +12,7 @@ number of flip sets of size `f` producing each output weight. It reuses
 The theorem is a single-region count. Applying it jointly to disjoint
 regions while enforcing the global fixed weight requires an additional
 coefficient-convolution argument.
+
+`region-after-flips` gives the same relation inside any chosen coordinate
+region. It uses a single shared flip word, so the statement preserves the
+dependence between regions.
