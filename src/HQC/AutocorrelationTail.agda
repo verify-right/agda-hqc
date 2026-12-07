@@ -5,7 +5,7 @@ open import Data.Nat.Primality using (Prime)
 open import Modular.Base using (modulus)
 module HQC.AutocorrelationTail (k : ℕ) (prime : Prime (modulus k)) where
 
-open import Data.Nat.Base using (_∸_; _≤ᵇ_; _≡ᵇ_; _*_)
+open import Data.Nat.Base using (_∸_; _≤_; _≤ᵇ_; _≡ᵇ_; _*_)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; true; false; T; if_then_else_)
 open import Data.Fin.Base as F using (Fin)
@@ -13,7 +13,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym
 open import Probability.FixedWeight using (Vector; weight; vectors; count; total; upto; total-cong)
 open import HQC.Runs (suc k) using (n; ends; autocorrelation; split)
 open import HQC.PairLaw k prime using (ends-sum)
-open import HQC.RunCount k using (Shape)
+open import HQC.RunCount k using (Shape; run-count)
 
 private
   true⇒T : ∀ {b} → b ≡ true → T b
@@ -39,6 +39,14 @@ tail-by-runs d d≢0 W threshold = trans (total-cong point (vectors n))
   ... | false = refl
   ... | true = cong (λ z → if threshold ≤ᵇ z then 1 else 0)
     (trans (correlation-minus d x) (cong (_∸ ends d x) (N.≡ᵇ⇒≡ (weight x) W (true⇒T eq))))
+
+-- A positive run class is bounded by the numerator of its run-count
+-- formula. This relaxation avoids division in numerical certificates.
+run-class-upper : ∀ w r b → k ≡ w Data.Nat.Base.+ r →
+  count (Shape (suc w) (suc b)) (vectors n) ≤ n * (Probability.FixedWeight.choose w b * Probability.FixedWeight.choose r b)
+run-class-upper w r b eq = N.≤-trans
+  (N.m≤n*m (count (Shape (suc w) (suc b)) (vectors n)) (suc b))
+  (N.≤-reflexive (run-count w r b eq))
 
 -- A finite family of nonzero shifts: union bound without independence.
 module ShiftUnion (W threshold : ℕ) where

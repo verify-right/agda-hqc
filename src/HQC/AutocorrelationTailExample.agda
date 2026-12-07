@@ -39,3 +39,10 @@ three-consecutive i = does (i ≟ zero) ∨ does (i ≟ suc zero) ∨ does (i �
 
 witness-example : any-of (events nonzero-shifts) three-consecutive ≡ true
 witness-example = high-correlation-in-union (suc zero) three-consecutive (λ ()) refl
+
+open import Probability.FixedWeight using (count)
+open import HQC.RunCount 5 using (Shape)
+
+-- The exact class has 21 words; its division-free upper bound is 42.
+run-class-example : count (Shape 3 2) (vectors 7) ≤ 42
+run-class-example = run-class-upper 2 3 1 refl

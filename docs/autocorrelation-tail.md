@@ -32,3 +32,8 @@ single-shift tail. The length-seven example checks this specialization.
 `high-correlation-in-union` connects a specific nonzero high-correlation
 shift to that union event. The example uses three consecutive one-bits as
 a witness at shift one.
+
+`run-class-upper` drops the positive run-count factor from the exact
+identity to obtain a division-free upper bound. For seven positions, weight
+three and two runs, the exact class has 21 words and the bound is 42. This
+relaxation is convenient for integer certificates but can be loose.
