@@ -52,6 +52,14 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
 
       module F (m : Vec Byte k) = B.Trials w noise m
 
+      unsafe-proxy : ∀ k′ → FM.conjunction-sum w k′ (λ i ω → B.unsafe (noise ω) i) (λ _ → true) ≤
+        W.E w (λ ω → FM.elementary k′ (λ i → Shell.majorant cutoff (block-weight i ω) (hits i ω)))
+      unsafe-proxy k′ = N.≤-trans
+        (ShellBound.hard-bound w (λ i ω → B.unsafe (noise ω) i) (λ _ → true)
+          block-weight hits cutoff all-ones k′ cut≤all cover)
+        (N.≤-reflexive (W.E-cong {w = w} {v = w} (λ _ → refl)
+          (λ _ → N.*-identityˡ _)))
+
       -- The same right side bounds every fixed message: neither the
       -- majorants nor their joint law depend on the message.
       bound : ∀ m k′ → choose (suc t) k′ * mass w (F.failed m) ≤
@@ -75,4 +83,4 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
         (λ i ω → hits (Codec.block (noise ω) i)) cutoff all-ones cut≤all
         (λ i ω unsafe → cover (Codec.block (noise ω) i)
           (Relation.Binary.PropositionalEquality.trans (Relation.Binary.PropositionalEquality.sym (unsafe-as-block (noise ω) i)) unsafe))
-      open R public using (F; bound)
+      open R public using (F; bound; unsafe-proxy)
