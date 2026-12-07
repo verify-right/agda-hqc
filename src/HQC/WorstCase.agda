@@ -13,10 +13,9 @@
 -- Hence for every message m and every k (`worst-case`):
 --   C(t + 1, k) · Σᵢ wᵢ·[decryption of m fails under eᵢ]
 --     ≤ Σ_{|S| = k} Σᵢ wᵢ·[every block of S is unsafe under eᵢ],
--- a bound that holds for all m simultaneously. By `HQC.Ties`, a block is
--- unsafe iff its nearest codewords are not unique (a tie or a strictly
--- closer wrong codeword); ties are counted as failures, as a worst-case
--- bound must.
+-- a bound that holds for all m simultaneously. An unsafe noise block has
+-- a nonzero codeword at least as close to it as the zero codeword. This
+-- includes both a tie with zero and a strictly closer nonzero codeword.
 module HQC.WorstCase where
 
 open import HQC.Byte hiding (product)
