@@ -101,6 +101,22 @@ noise-law x y k₁ k₂ kₑ c z =
   ext : ∀ {u v : Word m} → (∀ i → u i ≡ v i) → (if null (u ⊞ z) then 1ℤ else 0ℤ) ≡ (if null (v ⊞ z) then 1ℤ else 0ℤ)
   ext eq = cong (λ b → if b then 1ℤ else 0ℤ) (cong (_≡ᵇ 0) (weight-cong (λ i → cong (_xor z i) (eq i))))
 
+-- Any decoder event can be evaluated from the joint noise fibres. The
+-- observable f may be an indicator of several simultaneous block events.
+noise-observable-walsh : ∀ x y k₁ k₂ kₑ (c : Word m) (f : Word m → ℤ) →
+  + (2 ^ m) * total m (λ z → f z *
+    triples k₁ k₂ kₑ (λ r₁ r₂ e → if null ((c ⊞ noise x y r₁ r₂ e) ⊞ z) then 1ℤ else 0ℤ))
+  ≡ total m (λ u → total m (λ z → f z * ε (dot u (c ⊞ z))) *
+      (kernel u (X x) k₂ * (kernel u (Y y) k₁ * (kernel u E kₑ * 1ℤ))))
+noise-observable-walsh x y k₁ k₂ kₑ c f =
+  trans (cong (+ (2 ^ m) *_) (total-cong m (λ z → cong (f z *_) (sym (as-triples x y k₁ k₂ kₑ _ (ext z) c)))))
+    (SC.expectation (sources x y k₁ k₂ kₑ) c f)
+  where
+  ext : ∀ z {u v : Word m} → (∀ i → u i ≡ v i) →
+    (if null (u ⊞ z) then 1ℤ else 0ℤ) ≡ (if null (v ⊞ z) then 1ℤ else 0ℤ)
+  ext z eq = cong (λ b → if b then 1ℤ else 0ℤ)
+    (cong (_≡ᵇ 0) (weight-cong (λ i → cong (_xor z i) (eq i))))
+
 ------------------------------------------------------------------------
 -- Averaging over the keys.
 --

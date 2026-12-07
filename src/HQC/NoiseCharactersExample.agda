@@ -6,7 +6,7 @@
 -- M = (1, 1) is −3. Both values agree with an independent enumeration.
 module HQC.NoiseCharactersExample where
 
-open import Data.Bool.Base using (Bool; true; false; if_then_else_)
+open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Relation.Nullary.Decidable using (does)
@@ -57,3 +57,18 @@ transform = refl
 averaged : total 5 (λ x → if weight x ≡ᵇ 2 then total 5 (λ y → if weight y ≡ᵇ 2 then
   triples 1 1 1 (λ r₁ r₂ e → ε (dot ones (zero₂ ⊞ noise x y r₁ r₂ e))) else 0ℤ) else 0ℤ) ≡ + 100
 averaged = refl
+
+-- Joint occurrence of two noise bits. This is the observable form used
+-- for simultaneous events, with no product-of-marginals assumption.
+joint : Word 2 → Data.Integer.Base.ℤ
+joint z = if z zero ∧ z (suc zero) then 1ℤ else 0ℤ
+
+joint-walsh : + 4 * total 2 (λ z → joint z *
+  triples 1 1 1 (λ r₁ r₂ e → if null ((zero₂ ⊞ noise x y r₁ r₂ e) ⊞ z) then 1ℤ else 0ℤ))
+  ≡ total 2 (λ u → total 2 (λ z → joint z * ε (dot u (zero₂ ⊞ z))) *
+      (kernel u (X x) 1 * (kernel u (Y y) 1 * (kernel u E 1 * 1ℤ))))
+joint-walsh = noise-observable-walsh x y 1 1 1 zero₂ joint
+
+joint-count : + 4 * total 2 (λ z → joint z *
+  triples 1 1 1 (λ r₁ r₂ e → if null ((zero₂ ⊞ noise x y r₁ r₂ e) ⊞ z) then 1ℤ else 0ℤ)) ≡ + 116
+joint-count = refl
