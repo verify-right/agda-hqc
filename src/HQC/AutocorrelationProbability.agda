@@ -5,6 +5,7 @@ module HQC.AutocorrelationProbability where
 open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_)
 open import Data.List.Base using (List)
 import Data.Nat.Base
+import Data.Nat.Properties as N
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans)
 import Probability.FixedWeight as FW
 import Probability.Games as G
@@ -128,3 +129,36 @@ module Division (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
     probability {{nz}} Q.* R.ofℕ (suc (suc k) C suc w) ≡ R.ofℕ D.all-shifts-count
   count-law {{nz}} = trans (cong (Q._* R.ofℕ (suc (suc k) C suc w)) (probability-def {{nz}}))
     (trans (P.normalization {{nz}}) (cong R.ofℕ (sym D.all-shifts-count-def)))
+
+  -- A division-free integer certificate becomes a probability bound.
+  probability-scaled : .{{nz : NonZero (R.Pr P.L.law-weights P.L.law-shell)}} →
+    ∀ multiplier → D.all-shifts-count Data.Nat.Base.* multiplier < (suc (suc k) C suc w) →
+    probability {{nz}} Q.* R.ofℕ multiplier Q.< Q.1ℚ
+  probability-scaled {{nz}} multiplier numeric = QP.*-cancelʳ-<-pos denominator positive
+    (subst₂ Q._<_ (sym left) (sym (QP.*-identityˡ denominator)) (R.ofℕ-strict numeric))
+    where
+    import Data.Rational.Properties as QP
+    open import Relation.Binary.PropositionalEquality using (subst; subst₂)
+    open import Data.Rational.Tactic.RingSolver using (solve-∀)
+    open import Probability.HypergeometricInverse using (ofℕ-mul; shell-positive)
+
+    denominator = R.ofℕ (suc (suc k) C suc w)
+    positive : Q.Positive denominator
+    positive = subst Q.Positive (cong R.ofℕ (FW.choose≡C (suc (suc k)) (suc w)))
+      (shell-positive (suc (suc k)) (suc w) (N.<⇒≤ proper))
+    reorder : ∀ a b c → (a Q.* b) Q.* c ≡ (a Q.* c) Q.* b
+    reorder = solve-∀
+    left : (probability {{nz}} Q.* R.ofℕ multiplier) Q.* denominator ≡
+      R.ofℕ (D.all-shifts-count Data.Nat.Base.* multiplier)
+    left = trans (reorder (probability {{nz}}) (R.ofℕ multiplier) denominator)
+      (trans (cong (Q._* R.ofℕ multiplier) (count-law {{nz}}))
+        (sym (ofℕ-mul D.all-shifts-count multiplier)))
+
+  module Certified (multiplier : ℕ)
+    (numeric : D.all-shifts-count Data.Nat.Base.* multiplier < (suc (suc k) C suc w)) where
+    scaled : .{{nz : NonZero (R.Pr P.L.law-weights P.L.law-shell)}} →
+      probability {{nz}} Q.* R.ofℕ multiplier Q.< Q.1ℚ
+    scaled {{nz}} = probability-scaled {{nz}} multiplier numeric
+
+    scaled-valid : probability {{P.L.shell-nonzero (N.<⇒≤ proper)}} Q.* R.ofℕ multiplier Q.< Q.1ℚ
+    scaled-valid = scaled {{P.L.shell-nonzero (N.<⇒≤ proper)}}

@@ -94,3 +94,10 @@ For `w ≤ n`, `Shell.shell-nonzero` proves that conditioning on weight `w`
 is valid: the shell has `C(n,w) > 0` words. Consequently,
 `Cycle.normalization-valid` derives the nonzero condition from the weight
 bound instead of assuming it.
+
+`HQC.AutocorrelationHQC1Probability.scaled-valid` specializes the
+normalization and the integer certificate: for one uniform weight-67 key,
+the probability of an overlap of at least 25 at some nonzero shift,
+multiplied by `2·2^128`, is less than one. The shell's nonzero condition is
+proved. The two-key union and transfer to the implementation sampler are
+separate obligations; this estimate does not bound decoder failure.
