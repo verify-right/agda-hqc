@@ -39,3 +39,46 @@ tail-by-runs d d≢0 W threshold = trans (total-cong point (vectors n))
   ... | false = refl
   ... | true = cong (λ z → if threshold ≤ᵇ z then 1 else 0)
     (trans (correlation-minus d x) (cong (_∸ ends d x) (N.≡ᵇ⇒≡ (weight x) W (true⇒T eq))))
+
+-- A finite family of nonzero shifts: union bound without independence.
+module ShiftUnion (W threshold : ℕ) where
+  open import Data.Nat.Base using (zero; _+_; _≤_)
+  open import Data.List.Base using (List; []; _∷_; map; length)
+  open import Data.List.Relation.Unary.All using (All; []; _∷_)
+  import Probability.Games as G
+  weights : Vector n → ℕ
+  weights x = if weight x ≡ᵇ W then 1 else 0
+  Pr = G.Pr weights (vectors n)
+  any-of = G.any-of weights (vectors n)
+  sum-Pr = G.sum-Pr weights (vectors n)
+
+  event : Fin n → Vector n → Bool
+  event d x = threshold ≤ᵇ autocorrelation d x
+
+  events : List (Fin n) → List (Vector n → Bool)
+  events = map event
+
+  tail : ℕ
+  tail = upto (λ B → (if threshold ≤ᵇ (W ∸ B) then 1 else 0) * count (Shape W B) (vectors n)) n
+
+  private
+    mass-tail : ∀ d → d ≢ F.zero → Pr (event d) ≡ tail
+    mass-tail d nz = trans (total-cong point (vectors n)) (tail-by-runs d nz W threshold)
+      where
+      point : ∀ x → (if weight x ≡ᵇ W then 1 else 0) * G.[ event d x ] ≡
+        (if weight x ≡ᵇ W then (if event d x then 1 else 0) else 0)
+      point x with weight x ≡ᵇ W | event d x
+      ... | false | false = refl
+      ... | false | true = refl
+      ... | true | false = refl
+      ... | true | true = refl
+
+    sum-tail : ∀ ds → All (λ d → d ≢ F.zero) ds → sum-Pr (events ds) ≡ length ds * tail
+    sum-tail [] [] = refl
+    sum-tail (d ∷ ds) (nz ∷ rest) = cong₂ _+_ (mass-tail d nz) (sum-tail ds rest)
+      where open import Relation.Binary.PropositionalEquality using (cong₂)
+
+  union-tail : ∀ ds → All (λ d → d ≢ F.zero) ds →
+    Pr (any-of (events ds)) ≤ length ds * tail
+  union-tail ds nz = N.≤-trans (G.union-bound weights (vectors n) (events ds) (any-of (events ds)) (λ x e → e))
+    (N.≤-reflexive (sum-tail ds nz))

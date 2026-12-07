@@ -19,3 +19,9 @@ this is a specialization of the standard circular-composition count
 
 The theorem assumes a positive prime cycle and a nonzero shift. It does not
 sum over shifts, normalize the count, or certify an HQC failure rate.
+
+`ShiftUnion.union-tail` applies the finite union bound to any supplied list
+of nonzero shifts. Its right side is the list length times the single-shift
+run-class tail, even if shift events overlap. The seven-position example
+bounds the union for shifts one and two by `2·7=14`. Applying the theorem
+to all nonzero shifts requires an exhaustive list and its nonzero proof.

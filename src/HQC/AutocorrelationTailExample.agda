@@ -15,3 +15,12 @@ open import HQC.AutocorrelationTail 5 (from-yes (prime? 7))
 example : total (λ x → if weight x ≡ᵇ 3 then
   (if 2 ≤ᵇ autocorrelation (suc zero) x then 1 else 0) else 0) (vectors 7) ≡ 7
 example = trans (tail-by-runs (suc zero) (λ ()) 3 2) refl
+
+open import Data.Nat.Base using (_≤_)
+open import Data.List.Base using ([]; _∷_)
+open import Data.List.Relation.Unary.All using ([]; _∷_)
+open ShiftUnion 3 2
+
+-- A union over shifts one and two is bounded by two single-shift tails.
+union-example : Pr (any-of (events (suc zero ∷ suc (suc zero) ∷ []))) ≤ 14
+union-example = union-tail (suc zero ∷ suc (suc zero) ∷ []) ((λ ()) ∷ (λ ()) ∷ [])
