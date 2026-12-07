@@ -77,3 +77,9 @@ powers below degree `t` and give one at degree `t`. These statements use
 `Polynomial.Newton.at-nodes` and `recover`; the connection to the product
 formula for barycentric denominators remains separate. See the discussion
 of Lagrange cardinal polynomials in [UCLA interpolation notes](https://math.ucla.edu/~njhu/notes/na/interp/polyinterp/).
+
+`HQC.BMBarycentric.Construction` interpolates the value
+`weightᵢ/(eᵢ βᵢ)` at each node, where `weightᵢ` is the leading coefficient
+of its cardinal polynomial. The resulting polynomial satisfies the first
+`t` forward syndrome recurrence equations. If its leading coefficient is
+nonzero, `normalized` makes it monic without changing those equations.
