@@ -83,3 +83,9 @@ of Lagrange cardinal polynomials in [UCLA interpolation notes](https://math.ucla
 of its cardinal polynomial. The resulting polynomial satisfies the first
 `t` forward syndrome recurrence equations. If its leading coefficient is
 nonzero, `normalized` makes it monic without changing those equations.
+
+`HQC.BMBarycentricFailure.Case.Sufficient.repair-fails` composes that
+construction with the executable BM proof. If the interpolation leading
+coefficient is nonzero and an active node is a wrong systematic coordinate,
+repair differs from the expected message. The node, error and coefficient
+hypotheses are explicit; this is a deterministic statement.

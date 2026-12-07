@@ -6,14 +6,19 @@ open import HQC.Byte
 open import HQC.Field using (ring; Distinct; inverse-law)
 open import HQC.Moments using (cancel-factor; moment; _^_)
 open import HQC.KeyEquation using (apply; apply-moment; weigh)
+open import HQC.BMRecurrence using (reciprocal; window)
+open import HQC.BMReciprocal using (reciprocal-involutive; head-reciprocal)
+open import HQC.PolynomialAction using (shift)
+open import HQC.Evaluator using (checks)
+open import HQC.TruncatedSeries using (conv)
 import HQC.ReedSolomon as RS
 private module R = RS.L
 import Polynomial.Newton ring as Newton
 import HQC.BMInterpolationWeights as W
 open import Algebra.FiniteSums ring using (sum; sum-cong)
-open import Data.Nat.Base using (ℕ; zero; suc; _<_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _<_)
 open import Data.Fin.Base as F using (Fin)
-open import Data.Vec.Base using (Vec; []; _∷_; lookup; map)
+open import Data.Vec.Base using (Vec; []; _∷_; lookup; map; head)
 import Data.Vec.Properties as VP
 import Data.Fin.Properties
 open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
@@ -99,3 +104,15 @@ module Construction {t : ℕ} (xs es : Vec Byte (suc t)) (distinct : Distinct xs
     apply (normalized nz) (moment xs es) (suc j) ≡ 0𝔽
   normalized-recurrence nz j lt = trans (apply-scale (inverse D) Rpoly (moment xs es) (suc j))
     (trans (cong (inverse D ⊗_) (recurrence j lt)) (R.zeroʳ (inverse D)))
+
+  causal : D ≢ 0𝔽 → Vec Byte (suc t)
+  causal nz = reciprocal (normalized nz)
+
+  causal-normalized : ∀ nz → head (causal nz) ≡ 1𝔽
+  causal-normalized nz = trans (head-reciprocal (normalized nz)) (normalized-monic nz)
+
+  causal-recurrence : ∀ nz j → j < t →
+    conv (causal nz) (checks xs es) (t + j) ≡ 0𝔽
+  causal-recurrence nz j lt = trans (window (causal nz) (checks xs es) j)
+    (trans (cong (λ p → apply p (checks xs es) j) (reciprocal-involutive (normalized nz)))
+      (trans (sym (shift (normalized nz) (moment xs es) j)) (normalized-recurrence nz j lt)))

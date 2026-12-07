@@ -45,3 +45,19 @@ reciprocal-eval {suc n} (a ∷ b ∷ p) x nz
         | reciprocal-eval (b ∷ p) x nz
         | term-power (suc n) a x =
   algebra x (x ^ n) a (inverse x) (RS.eval (b ∷ p) (inverse x)) (inverse-law x nz)
+
+reciprocal-snoc : ∀ {n} (p : Vec Byte n) a → reciprocal (p ∷ʳ a) ≡ a ∷ reciprocal p
+reciprocal-snoc [] a = refl
+reciprocal-snoc (b ∷ p) a rewrite reciprocal-snoc p a = refl
+
+reciprocal-involutive : ∀ {n} (p : Vec Byte n) → reciprocal (reciprocal p) ≡ p
+reciprocal-involutive [] = refl
+reciprocal-involutive (a ∷ p) rewrite reciprocal-snoc (reciprocal p) a | reciprocal-involutive p = refl
+
+private
+  head-snoc : ∀ {n} (p : Vec Byte (suc n)) a → Data.Vec.Base.head (p ∷ʳ a) ≡ Data.Vec.Base.head p
+  head-snoc (b ∷ p) a = refl
+
+head-reciprocal : ∀ {n} (p : Vec Byte (suc n)) → Data.Vec.Base.head (reciprocal p) ≡ RS.last p
+head-reciprocal (a ∷ []) = refl
+head-reciprocal (a ∷ b ∷ p) = trans (head-snoc (reciprocal (b ∷ p)) a) (head-reciprocal (b ∷ p))
