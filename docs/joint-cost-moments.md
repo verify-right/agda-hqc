@@ -16,3 +16,16 @@ It has not been regrouped into the smaller disjoint-block mixed sums, and
 no numerical bound on these joint events follows from the identity. The
 existing hard-decision decoder and an alternative threshold receiver require
 separate event and implementation arguments.
+
+A pointwise shell envelope can replace each event indicator. For a block of
+weight `u`, `HQC.ShellCapMajorant.majorant` is one above a cutoff and counts
+qualifying balanced rivals below it. `pointwise` proves domination if every
+event is witnessed by a balanced rival or by an all-ones rival whose
+threshold is at least the cutoff. These are deterministic hypotheses; no
+uniformity within a weight shell is assumed.
+
+`HQC.ShellCostBound.hard-bound` transfers this envelope to the existing
+hard-decision joint factorial sum. `bound` does the same for two event
+families and an optional gate. In both cases the remaining expectation is
+under the original finite weighted law. The theorems do not supply the
+Reed–Muller rival classification or a numerical estimate of that expectation.
