@@ -24,3 +24,7 @@ module Certified = P.Certified (2 * (2 ^ 128)) numeric
 -- The single-key probability multiplied by 2·2^128 is less than one.
 -- The key is uniform on the weight-67 shell.
 open Certified public using (scaled-valid)
+
+open import HQC.AutocorrelationProbability using (module CertifiedPair)
+module PairBase = CertifiedPair 17667 (from-yes (prime? 17669)) 66 17601 25 refl (from-yes (67 N.<? 17669))
+module PairCertificate = PairBase.WithCertificate (2 ^ 128) numeric

@@ -101,3 +101,9 @@ the probability of an overlap of at least 25 at some nonzero shift,
 multiplied by `2·2^128`, is less than one. The shell's nonzero condition is
 proved. The two-key union and transfer to the implementation sampler are
 separate obligations; this estimate does not bound decoder failure.
+
+`HQC.AutocorrelationHQC1Probability.PairCertificate.Pair.scaled-union`
+proves the two-event union is below `2^-128` for any finite nonnegative
+joint law whose two event probabilities both equal the uniform-shell
+single-key probability. It does not assume the keys are independent. The
+marginal equalities must still be established for the chosen key sampler.

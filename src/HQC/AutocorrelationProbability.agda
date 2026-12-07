@@ -4,6 +4,7 @@ module HQC.AutocorrelationProbability where
 
 open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_)
 open import Data.List.Base using (List)
+import Data.Fin.Base
 import Data.Nat.Base
 import Data.Nat.Properties as N
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans)
@@ -162,3 +163,42 @@ module Division (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
 
     scaled-valid : probability {{P.L.shell-nonzero (N.<⇒≤ proper)}} Q.* R.ofℕ multiplier Q.< Q.1ℚ
     scaled-valid = scaled {{P.L.shell-nonzero (N.<⇒≤ proper)}}
+
+-- A joint law needs only the two marginal bounds; its coordinates need
+-- not be independent.
+module TwoKeyUnion {n : ℕ} (weights : R.Weights n)
+  (first second : Data.Fin.Base.Fin n → Bool) (nonneg : R.Nonneg weights)
+  (p : ℚ) (first-law : R.Pr weights first ≡ p) (second-law : R.Pr weights second ≡ p)
+  (scale : ℕ) (single-bound : p Q.* R.ofℕ (2 Data.Nat.Base.* scale) Q.< Q.1ℚ) where
+
+  open import Data.Bool.Base using (_∨_)
+  open import Relation.Binary.PropositionalEquality using (subst)
+  open import Data.Rational.Tactic.RingSolver using (solve-∀)
+  open import Probability.HypergeometricInverse using (ofℕ-mul)
+  import Data.Rational.Properties as QP
+
+  scaled-union : R.Pr weights (λ i → first i ∨ second i) Q.* R.ofℕ scale Q.< Q.1ℚ
+  scaled-union = QP.≤-<-trans upper (subst (Q._< Q.1ℚ) (sym identity) single-bound)
+    where
+    sum-bound : R.Pr weights (λ i → first i ∨ second i) Q.≤ p Q.+ p
+    sum-bound = subst (R.Pr weights (λ i → first i ∨ second i) Q.≤_)
+      (Relation.Binary.PropositionalEquality.cong₂ Q._+_ first-law second-law) (R.union-bound first second nonneg)
+    upper : R.Pr weights (λ i → first i ∨ second i) Q.* R.ofℕ scale Q.≤ (p Q.+ p) Q.* R.ofℕ scale
+    upper = QP.*-monoʳ-≤-nonNeg (R.ofℕ scale) {{Q.nonNegative (R.ofℕ-nonneg scale)}} sum-bound
+    ring : ∀ a b → (a Q.+ a) Q.* b ≡ a Q.* (R.ofℕ 2 Q.* b)
+    ring = solve-∀
+    identity : (p Q.+ p) Q.* R.ofℕ scale ≡ p Q.* R.ofℕ (2 Data.Nat.Base.* scale)
+    identity = trans (ring p (R.ofℕ scale)) (cong (p Q.*_) (sym (ofℕ-mul 2 scale)))
+
+-- Package the marginal argument before substituting concrete parameters.
+module CertifiedPair (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
+  (split : k ≡ w + r) (proper : suc w < suc (suc k)) where
+  module D = Division k prime w r threshold split proper
+  module WithCertificate (scale : ℕ)
+    (numeric : D.D.all-shifts-count Data.Nat.Base.* (2 Data.Nat.Base.* scale) < (suc (suc k) C suc w)) where
+    module C = D.Certified (2 Data.Nat.Base.* scale) numeric
+    single = D.probability {{D.P.L.shell-nonzero (N.<⇒≤ proper)}}
+    module Pair {n} (weights : R.Weights n) (first second : Data.Fin.Base.Fin n → Bool)
+      (nonneg : R.Nonneg weights) (first-law : R.Pr weights first ≡ single)
+      (second-law : R.Pr weights second ≡ single) =
+      TwoKeyUnion weights first second nonneg single first-law second-law scale C.scaled-valid
