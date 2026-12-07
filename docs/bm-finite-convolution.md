@@ -64,3 +64,7 @@ last `t` rows. It proves that the symbol-correction step leaves each of
 `t+1` active error positions unchanged. Establishing that such a recurrence
 exists and identifying an erroneous systematic position remain necessary
 before deriving message failure.
+`Case.repair-fails` further shows that repair cannot equal the expected
+message if such a node is a systematic position whose input symbol differs
+from the expected one. The result concerns the repair branch and retains
+the explicit recurrence and node-position hypotheses.
