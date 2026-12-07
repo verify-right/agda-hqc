@@ -40,3 +40,17 @@ and `HQC.BMLocator.Pattern.locator-correct` continues to check.
 one and checks the resulting register and recurrence. This example does
 not cover arbitrary syndromes; the invariant supplies that guarantee under
 the stated recurrence hypothesis.
+
+`HQC.BMNoRoot.no-root-causal` concerns a different case: `t + 1` distinct
+nonzero error nodes with nonzero magnitudes, and a normalized register of
+length `t + 1` satisfying the `t` required recurrence rows. Its reciprocal
+polynomial is nonzero at every error node. If it vanished at one node,
+the weighted evaluation vector would have at most `t` nonzero entries;
+the existing sparse-moment theorem would force it to vanish at every
+node. Newton interpolation would then force every reciprocal coefficient
+to zero, contradicting its leading coefficient one.
+
+This statement uses the forward reciprocal polynomial. Relating its
+nonroots to the decoder's inverse-node evaluation, proving the existence
+of the short recurrence, and connecting the result to message failure are
+separate obligations.
