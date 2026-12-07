@@ -17,3 +17,12 @@ are algebraic facts about the model; they do not establish that a syndrome
 stream has a short recurrence or that a decoder meets a failure bound. For
 background on recurrence synthesis, see Massey, “Shift-Register Synthesis
 and BCH Decoding,” [IEEE Transactions on Information Theory, 1969](https://doi.org/10.1109/TIT.1969.1054260).
+
+`BMFiniteConvolution.finite-fit` proves the finite-prefix degree step.
+Suppose a normalized recurrence of degree at most `t` vanishes from `t`
+through the end of the input, while a candidate of degree at most `d` has
+already vanished from `d` up to position `m`. If `d + b = m + 1` and the
+current discrepancy is nonzero, then `b ≤ t`. Otherwise `d + t ≤ m`;
+commuting the two convolutions makes every term vanish and contradicts
+the discrepancy. The reference recurrence need only hold on the specified
+finite prefix.
