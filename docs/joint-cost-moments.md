@@ -58,3 +58,7 @@ translation; ties are included.
 the original repeated RM decoder. Every unsafe block has either weight at
 least `64r` or overlap at least `32r` with one of the listed balanced
 rivals. The proof covers ties and is independent of the noise distribution.
+
+With an explicit crossing inequality, `shell-total-cap` identifies that
+sum with the minimum of the shell size and the 254-rival count. The
+crossing itself must be supplied or certified for the chosen parameters.

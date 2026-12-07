@@ -32,7 +32,7 @@ shell-total r shell h cutoff = trans (total-cong (λ e → cong (λ z → if wei
   (proxy-list r h cutoff e)) (vectors (len 7 r))) (H.shell-total (rivals r) shell h cutoff)
 
 open import Data.Nat.Base using (zero; suc; _*_; _∸_)
-open import Data.Bool.Base using (true)
+open import Data.Bool.Base using (Bool; true; false)
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.Product.Base using (_,_)
 open import Probability.FixedWeight using (zeros; upto; total-cong)
@@ -68,3 +68,22 @@ shell-total-balanced : ∀ r shell h cutoff →
   (if cutoff ≤ᵇ shell then choose (len 7 r) shell else 254 * balanced r shell h)
 shell-total-balanced r shell h cutoff = trans (shell-total r shell h cutoff)
   (cong (λ z → if cutoff ≤ᵇ shell then choose (len 7 r) shell else z) (balanced-total r shell h))
+
+open import Data.Nat.Base using (_≤_; _⊓_)
+import Data.Nat.Properties as N
+
+private
+  cap-choice : ∀ a b (high : Bool) → (if high then a ≤ b else b ≤ a) →
+    (if high then a else b) ≡ (a ⊓ b)
+  cap-choice a b true le = sym (N.m≤n⇒m⊓n≡m le)
+  cap-choice a b false le = sym (N.m≥n⇒m⊓n≡n le)
+
+-- A separately certified crossing condition identifies the proxy's exact
+-- shell sum with the smaller of the shell size and the union count.
+shell-total-cap : ∀ r shell h cutoff →
+  (if cutoff ≤ᵇ shell then choose (len 7 r) shell ≤ 254 * balanced r shell h
+   else 254 * balanced r shell h ≤ choose (len 7 r) shell) →
+  total (λ e → if weight e ≡ᵇ shell then M.proxy r h cutoff e else 0) (vectors (len 7 r)) ≡
+  (choose (len 7 r) shell ⊓ (254 * balanced r shell h))
+shell-total-cap r shell h cutoff crossing = trans (shell-total-balanced r shell h cutoff)
+  (cap-choice (choose (len 7 r) shell) (254 * balanced r shell h) (cutoff ≤ᵇ shell) crossing)
