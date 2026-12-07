@@ -107,3 +107,11 @@ proves the two-event union is below `2^-128` for any finite nonnegative
 joint law whose two event probabilities are each at most the uniform-shell
 single-key probability. It does not assume the keys are independent. The
 marginal upper bounds must still be established for the chosen key sampler.
+
+`HQC.AutocorrelationSampler.Event.Sampler.transfer` moves the two-key
+exceptional-event count from the finite key-sampler candidate streams to
+the uniform fixed-weight pair count. It assumes the candidate model of
+`HQC.KeygenSampler`: independent uniform candidates and the stated
+rejection threshold. Exhausted streams contribute zero to this count, so
+an application that counts exhaustion as failure must add its separate
+exhaustion bound.
