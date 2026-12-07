@@ -77,3 +77,78 @@ module First {t : ℕ} (β : Byte) (xs : Vec Byte t) (distinct : Distinct (β �
     (trans (cong (w ⊗_) (sym (inverse-law d denominator-nonzero)))
       (trans (sym (R.*-assoc w d (inverse d)))
         (trans (cong (_⊗ inverse d) (trans (R.*-comm w d) unit-product)) (R.*-identityˡ (inverse d)))))
+
+open import Algebra.FiniteSums ring using (delta; select)
+open import Data.Vec.Base using (removeAt)
+import Data.Vec.Properties as VP
+import Data.Fin.Properties as FP
+import Data.Empty
+open import Relation.Nullary.Decidable using (yes; no)
+
+private
+  delta-self : ∀ {n} (i : Fin n) → delta i i ≡ 1𝔽
+  delta-self F.zero = refl
+  delta-self (F.suc i) = delta-self i
+
+  delta-other : ∀ {n} (i j : Fin n) → i ≢ j → delta i j ≡ 0𝔽
+  delta-other F.zero F.zero ne = Data.Empty.⊥-elim (ne refl)
+  delta-other F.zero (F.suc j) ne = refl
+  delta-other (F.suc i) F.zero ne = refl
+  delta-other (F.suc i) (F.suc j) ne = delta-other i j (λ eq → ne (cong F.suc eq))
+
+-- The denominator at any node is the product of its differences from all
+-- the other nodes, with the original vector order retained.
+module At {t : ℕ} (xs : Vec Byte (suc t)) (distinct : Distinct xs) (i : Fin (suc t)) where
+  module L = W.Leading xs (RS.units xs distinct)
+  β = lookup xs i
+  others = removeAt xs i
+  d = factor-root-polynomial others β
+  w = L.weight i
+  q = root-polynomial others
+
+  private
+    at-other : ∀ j → i ≢ j → RS.eval q (lookup xs j) ≡ 0𝔽
+    at-other j ne = trans (cong (RS.eval q) (sym (VP.removeAt-punchOut xs ne)))
+      (root-polynomial-root others (F.punchOut ne))
+
+    term : ∀ j → RS.eval q (lookup xs j) ⊗ L.weight j ≡ delta i j ⊗ (RS.eval q β ⊗ w)
+    term j with i FP.≟ j
+    ... | yes refl = trans (sym (R.*-identityˡ (RS.eval q β ⊗ w)))
+      (cong (_⊗ (RS.eval q β ⊗ w)) (sym (delta-self i)))
+    ... | no ne = trans (cong (_⊗ L.weight j) (at-other j ne))
+      (trans (R.zeroˡ (L.weight j)) (sym (trans
+        (cong (_⊗ (RS.eval q β ⊗ w)) (delta-other i j ne)) (R.zeroˡ (RS.eval q β ⊗ w)))))
+    sum-unit : RS.eval q β ⊗ w ≡ 1𝔽
+    sum-unit = trans (sym (select (suc t) i (λ _ → RS.eval q β ⊗ w)))
+      (trans (sym (sum-cong (suc t) _ _ term))
+        (trans (L.C.coefficient-sum q (F.fromℕ t)) (root-polynomial-monic others)))
+
+    unit-product : d ⊗ w ≡ 1𝔽
+    unit-product = trans (cong (_⊗ w) (sym (root-polynomial-eval others β))) sum-unit
+
+  denominator-nonzero : d ≢ 0𝔽
+  denominator-nonzero eq = one≢zero (trans (sym unit-product) (trans (cong (_⊗ w) eq) (R.zeroˡ w)))
+    where
+    one≢zero : 1𝔽 ≢ 0𝔽
+    one≢zero ()
+
+  weight-is-inverse : w ≡ inverse d
+  weight-is-inverse = trans (sym (R.*-identityʳ w))
+    (trans (cong (w ⊗_) (sym (inverse-law d denominator-nonzero)))
+      (trans (sym (R.*-assoc w d (inverse d)))
+        (trans (cong (_⊗ inverse d) (trans (R.*-comm w d) unit-product)) (R.*-identityˡ (inverse d)))))
+
+open import HQC.Moments using (_^_)
+
+module Exact {t : ℕ} (xs : Vec Byte (suc t)) (distinct : Distinct xs) where
+  module L = W.Leading xs (RS.units xs distinct)
+  denominator : Fin (suc t) → Byte
+  denominator i = At.d xs distinct i
+
+  -- The Lagrange power sums are zero below the top degree.
+  lower : (k : Fin t) → sum (suc t) (λ i → (lookup xs i ^ F.toℕ k) ⊗ inverse (denominator i)) ≡ 0𝔽
+  lower k = trans (sum-cong (suc t) _ _ (λ i → cong (lookup xs i ^ F.toℕ k ⊗_) (sym (At.weight-is-inverse xs distinct i)))) (L.lower k)
+
+  -- The same weighted sum at degree t is one.
+  top : sum (suc t) (λ i → (lookup xs i ^ t) ⊗ inverse (denominator i)) ≡ 1𝔽
+  top = trans (sum-cong (suc t) _ _ (λ i → cong (lookup xs i ^ t ⊗_) (sym (At.weight-is-inverse xs distinct i)))) L.top

@@ -98,7 +98,7 @@ other magnitudes remain fixed. `BMBarycentricFailure.Case.nonzero-window`
 excludes an all-zero syndrome when the window contains at least `t+1`
 checks.
 
-`HQC.BMBarycentricProduct.First.weight-is-inverse` identifies the
-first cardinal weight with the inverse of the product of its differences
-from the other nodes. The first node can be chosen as the pivot when forming
-the ordered node vector; the statement is formulated for that ordering.
+`HQC.BMBarycentricProduct.At.weight-is-inverse` identifies each cardinal
+weight with the inverse of the product of its differences from the other
+nodes. `Exact.lower` and `Exact.top` give the Lagrange power-sum identities
+in this explicit product form.
