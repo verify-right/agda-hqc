@@ -29,3 +29,6 @@ to all nonzero shifts requires an exhaustive list and its nonzero proof.
 `nonzero-shifts` lists every nonzero shift, `shifts-complete` proves
 coverage, and `all-shifts-tail` bounds the union mass by `(n−1)` times the
 single-shift tail. The length-seven example checks this specialization.
+`high-correlation-in-union` connects a specific nonzero high-correlation
+shift to that union event. The example uses three consecutive one-bits as
+a witness at shift one.

@@ -28,3 +28,14 @@ union-example = union-tail (suc zero ∷ suc (suc zero) ∷ []) ((λ ()) ∷ (λ
 -- All six nonzero shifts are covered, without assuming independent events.
 all-shifts-example : Pr (any-of (events nonzero-shifts)) ≤ 42
 all-shifts-example = all-shifts-tail
+
+open import Data.Bool.Base using (_∨_; true)
+open import Data.Fin.Properties using (_≟_)
+open import Relation.Nullary.Decidable using (does)
+open import Probability.FixedWeight using (Vector)
+
+three-consecutive : Vector 7
+three-consecutive i = does (i ≟ zero) ∨ does (i ≟ suc zero) ∨ does (i ≟ suc (suc zero))
+
+witness-example : any-of (events nonzero-shifts) three-consecutive ≡ true
+witness-example = high-correlation-in-union (suc zero) three-consecutive (λ ()) refl

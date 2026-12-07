@@ -104,3 +104,19 @@ module ShiftUnion (W threshold : ℕ) where
   all-shifts-tail : Pr (any-of (events nonzero-shifts)) ≤ suc k * tail
   all-shifts-tail = subst (λ z → Pr (any-of (events nonzero-shifts)) ≤ z * tail)
     (LP.length-tabulate {n = suc k} F.suc) (union-tail nonzero-shifts shifts-nonzero)
+
+  -- A high-correlation witness at any nonzero shift triggers the union.
+  open import Data.List.Relation.Unary.Any using (here; there)
+
+  private
+    member-event : ∀ ds d x → d ∈ ds → event d x ≡ true →
+      any-of (events ds) x ≡ true
+    member-event (d ∷ ds) .d x (here refl) hit rewrite hit = refl
+    member-event (e ∷ ds) d x (there member) hit with event e x
+    ... | true = refl
+    ... | false = member-event ds d x member hit
+
+  high-correlation-in-union : ∀ d x → d ≢ F.zero → event d x ≡ true →
+    any-of (events nonzero-shifts) x ≡ true
+  high-correlation-in-union d x nz hit =
+    member-event nonzero-shifts d x (shifts-complete d nz) hit
