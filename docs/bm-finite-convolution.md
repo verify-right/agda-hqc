@@ -56,3 +56,11 @@ therefore proves that the executable correction step leaves each active
 error symbol unchanged, for any numerator and derivative registers.
 Existence of the short recurrence and its connection to message failure
 remain separate obligations.
+
+`HQC.BMFiniteFailure.Case.unchanged` combines the finite invariant and
+this root test for the actual locator computed from `2t` syndromes. Its
+hypotheses include a normalized recurrence of degree at most `t` on the
+last `t` rows. It proves that the symbol-correction step leaves each of
+`t+1` active error positions unchanged. Establishing that such a recurrence
+exists and identifying an erroneous systematic position remain necessary
+before deriving message failure.
