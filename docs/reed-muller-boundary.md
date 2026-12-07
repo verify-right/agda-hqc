@@ -33,3 +33,9 @@ contains their common support. `affine-third-support` proves this using
 linearity and complementation. `boundary-third-competes` shows that this
 third word also competes on a boundary error determined by two nonparallel
 competitors. The statement does not yet count all competing words.
+
+For `r > 0`, `boundary-third-slope` proves the converse for any third
+competing codeword with a nonzero slope distinct from the first two: its
+slope is their XOR. It uses `independent-exclusive`, which rules out three
+independent competing slopes below weight `40r`. Complementary phases and
+the total number of distinct intersections still require counting.

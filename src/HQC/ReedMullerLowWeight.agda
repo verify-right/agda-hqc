@@ -437,6 +437,45 @@ module _ (r : ℕ) {s₁ s₂ s₃ : Vec Bool 7} (c₁ c₂ c₃ : Bool) (I : In
       fin : ∀ r → 4 * (40 * r) + 32 * r ≡ 64 * r + 64 * r + 64 * r
       fin = solve-∀
 
+-- Three distinct competing nonzero slopes at the boundary are dependent.
+boundary-dependent-third : ∀ r (s t u : Vec Bool 7) c d f (e : Vector (len 7 (suc r))) →
+  any s ≡ true → any t ≡ true → any u ≡ true →
+  any (zipWith _xor_ s t) ≡ true → any (zipWith _xor_ s u) ≡ true →
+  any (zipWith _xor_ t u) ≡ true → weight e ≡ 32 * suc r →
+  Competes (suc r) (codeword (suc r) (s , c)) e →
+  Competes (suc r) (codeword (suc r) (t , d)) e →
+  Competes (suc r) (codeword (suc r) (u , f)) e →
+  any (zipWith _xor_ (zipWith _xor_ s t) u) ≡ false
+boundary-dependent-third r s t u c d f e sn tn un st su tu we ca cb cc
+  with any (zipWith _xor_ (zipWith _xor_ s t) u) in stu
+... | false = refl
+... | true = Data.Empty.⊥-elim (independent-exclusive (suc r) {s₁ = s} {s₂ = t} {s₃ = u} c d f
+  (record { one₁ = sn ; one₂ = tn ; one₃ = un ; one₁₂ = st ; one₁₃ = su ; one₂₃ = tu ; one₁₂₃ = stu })
+  (32 * suc r) e we (NP.*-monoˡ-< (suc r) (D.from-yes (32 NP.<? 40))) (ca , cb , cc))
+  where
+  import Data.Empty
+  import Relation.Nullary.Decidable as D
+
+private
+  xor-zero-equal : ∀ {n} (a b : Vec Bool n) → any (zipWith _xor_ a b) ≡ false → a ≡ b
+  xor-zero-equal [] [] eq = refl
+  xor-zero-equal (false ∷ a) (false ∷ b) eq = cong (false ∷_) (xor-zero-equal a b eq)
+  xor-zero-equal (true ∷ a) (true ∷ b) eq = cong (true ∷_) (xor-zero-equal a b eq)
+  xor-zero-equal (false ∷ a) (true ∷ b) ()
+  xor-zero-equal (true ∷ a) (false ∷ b) ()
+
+boundary-third-slope : ∀ r (s t u : Vec Bool 7) c d f (e : Vector (len 7 (suc r))) →
+  any s ≡ true → any t ≡ true → any u ≡ true →
+  any (zipWith _xor_ s t) ≡ true → any (zipWith _xor_ s u) ≡ true →
+  any (zipWith _xor_ t u) ≡ true → weight e ≡ 32 * suc r →
+  Competes (suc r) (codeword (suc r) (s , c)) e →
+  Competes (suc r) (codeword (suc r) (t , d)) e →
+  Competes (suc r) (codeword (suc r) (u , f)) e →
+  u ≡ zipWith _xor_ s t
+boundary-third-slope r s t u c d f e sn tn un st su tu we ca cb cc =
+  sym (xor-zero-equal (zipWith _xor_ s t) u
+    (boundary-dependent-third r s t u c d f e sn tn un st su tu we ca cb cc))
+
 ------------------------------------------------------------------------
 -- Exact failure of one error with k strictly closer and t tied competitors.
 
