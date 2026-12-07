@@ -59,3 +59,6 @@ module DivisionExample = DivisionFree 2 3 2 refl (s≤s (s≤s (s≤s (s≤s z�
 -- The division-free bound includes all six nonzero shifts.
 division-free-example : Pr (any-of (events nonzero-shifts)) ≤ 42
 division-free-example = DivisionExample.all-shifts-upper
+
+fast-tail-example : DivisionExample.fast-tail ≡ 7
+fast-tail-example = refl

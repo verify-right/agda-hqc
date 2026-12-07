@@ -158,3 +158,28 @@ module DivisionFree (w r threshold : ℕ) (split-size : k ≡ w Data.Nat.Base.+ 
 
   all-shifts-upper : Pr (any-of (events nonzero-shifts)) ≤ suc k * upper-tail
   all-shifts-upper = N.≤-trans all-shifts-tail (N.*-monoʳ-≤ (suc k) tail-upper)
+
+  -- The standard library computes binomial coefficients by products and
+  -- division; this equivalent form avoids expanding Pascal's recursion.
+  open import Data.Nat.Combinatorics using (_C_)
+  open import Probability.FixedWeight using (choose≡C)
+  open import Relation.Binary.PropositionalEquality using (cong₂)
+
+  fast-class : ℕ → ℕ
+  fast-class zero = 0
+  fast-class (suc b) = n * ((w C b) * (r C b))
+
+  fast-tail : ℕ
+  fast-tail = upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) n
+
+  private
+    class-fast : ∀ B → upper-class B ≡ fast-class B
+    class-fast zero = refl
+    class-fast (suc b) = cong (n *_) (cong₂ _*_ (choose≡C w b) (choose≡C r b))
+
+    upto-cong : ∀ m {f g : ℕ → ℕ} → (∀ j → f j ≡ g j) → upto f m ≡ upto g m
+    upto-cong zero eq = eq 0
+    upto-cong (suc m) eq = cong₂ _+_ (upto-cong m eq) (eq (suc m))
+
+  upper-tail-fast : upper-tail ≡ fast-tail
+  upper-tail-fast = upto-cong n (λ B → cong ((if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) *_) (class-fast B))

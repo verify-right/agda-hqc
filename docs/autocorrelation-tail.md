@@ -50,3 +50,9 @@ zero-run class for proper nonempty weights. `all-shifts-upper` combines that
 sum with the union over every nonzero shift. The resulting integer bound
 contains no division. It still requires a numerical comparison and
 normalization before it gives a probability estimate.
+
+`DivisionFree.upper-tail-fast` proves that the same bound can be written
+with the standard library's product-based binomial coefficients. The
+length-seven example computes the resulting tail as seven. The full sum
+still ranges over the cycle length; evaluating it at HQC size requires
+truncating zero terms and checking the numerical comparison.
