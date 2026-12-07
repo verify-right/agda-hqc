@@ -39,3 +39,7 @@ competing codeword with a nonzero slope distinct from the first two: its
 slope is their XOR. It uses `independent-exclusive`, which rules out three
 independent competing slopes below weight `40r`. Complementary phases and
 the total number of distinct intersections still require counting.
+
+`boundary-unique-phase` proves that, for `r > 0`, two competing codewords
+with the same slope have the same phase. It applies the complementary-pair
+exclusion at weight `32r`.

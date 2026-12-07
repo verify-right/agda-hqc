@@ -476,6 +476,26 @@ boundary-third-slope r s t u c d f e sn tn un st su tu we ca cb cc =
   sym (xor-zero-equal (zipWith _xor_ s t) u
     (boundary-dependent-third r s t u c d f e sn tn un st su tu we ca cb cc))
 
+boundary-unique-phase : ∀ r (s : Vec Bool 7) c d (e : Vector (len 7 (suc r))) →
+  weight e ≡ 32 * suc r → Competes (suc r) (codeword (suc r) (s , c)) e →
+  Competes (suc r) (codeword (suc r) (s , d)) e → c ≡ d
+boundary-unique-phase r s false false e we ca cb = refl
+boundary-unique-phase r s true true e we ca cb = refl
+boundary-unique-phase r s false true e we ca cb =
+  Data.Empty.⊥-elim (complements-exclusive (suc r) (32 * suc r) s false e we below (ca , cb))
+  where
+  import Data.Empty
+  import Relation.Nullary.Decidable as D
+  below : 32 * suc r < 64 * suc r
+  below = NP.*-monoˡ-< (suc r) (D.from-yes (32 NP.<? 64))
+boundary-unique-phase r s true false e we ca cb =
+  Data.Empty.⊥-elim (complements-exclusive (suc r) (32 * suc r) s true e we below (ca , cb))
+  where
+  import Data.Empty
+  import Relation.Nullary.Decidable as D
+  below : 32 * suc r < 64 * suc r
+  below = NP.*-monoˡ-< (suc r) (D.from-yes (32 NP.<? 64))
+
 ------------------------------------------------------------------------
 -- Exact failure of one error with k strictly closer and t tied competitors.
 
