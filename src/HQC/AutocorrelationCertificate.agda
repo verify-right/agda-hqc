@@ -1,4 +1,4 @@
-{-# OPTIONS --safe #-}
+{-# OPTIONS --safe --without-K #-}
 module HQC.AutocorrelationCertificate where
 
 open import Data.Bool.Base using (T; if_then_else_)
