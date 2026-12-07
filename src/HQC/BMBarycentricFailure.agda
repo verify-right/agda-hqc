@@ -10,6 +10,9 @@ open import HQC.BMRegisters using (Beyond; pair; pair-vec)
 open import HQC.PolynomialAction using (at)
 open import HQC.Evaluator using (checks)
 import HQC.TruncatedSeries
+import HQC.BMSyndromeNonzero
+import Data.Fin.Base
+import Data.Empty
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _∸_; _≤_; _<_; s≤s)
 import Data.Nat.Properties as N
 open import Data.Vec.Base using (Vec; []; _∷_; head)
@@ -42,3 +45,9 @@ module Case {t : ℕ} (xs es : Vec Byte (suc t)) (distinct : Distinct xs)
 
     module Result = Failure.Case t xs es distinct nonzero active (at p) (beyond p) norm rows
     open Result public using (unchanged; repair-unchanged; repair-fails)
+
+  -- A window containing at least t+1 syndromes cannot be entirely zero.
+  nonzero-window : suc t ≤ t + t → (i : Data.Fin.Base.Fin (suc t)) →
+    (∀ j → j < t + t → checks xs es j ≡ 0𝔽) → Data.Empty.⊥
+  nonzero-window enough i allzero = HQC.BMSyndromeNonzero.nonzero-syndrome
+    xs es distinct nonzero i (active i) (λ j lt → allzero j (N.≤-trans lt enough))

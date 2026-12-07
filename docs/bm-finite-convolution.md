@@ -89,3 +89,11 @@ construction with the executable BM proof. If the interpolation leading
 coefficient is nonzero and an active node is a wrong systematic coordinate,
 repair differs from the expected message. The node, error and coefficient
 hypotheses are explicit; this is a deterministic statement.
+
+`HQC.BMBarycentricPivot.Weights.nonzero` proves every cardinal weight is
+nonzero using sparse moment recovery. With one error magnitude singled out
+as the first vector entry, `First.unique` proves that at most one nonzero
+pivot magnitude makes the interpolant's leading coefficient zero while all
+other magnitudes remain fixed. `BMBarycentricFailure.Case.nonzero-window`
+excludes an all-zero syndrome when the window contains at least `t+1`
+checks.
