@@ -22,3 +22,8 @@ the error support and the three sets have equal weight. Therefore the
 error support equals their intersection. This pointwise statement is
 `boundary-pair-intersection`; `support-intersection` proves its finite-set
 argument independently of the code.
+
+For nonconstant codewords with distinct slopes, the existing
+`overlap-codewords` theorem gives intersection weight `32r`.
+`boundary-nonparallel-pair` combines it with the pointwise result, so any
+boundary error on which both codewords compete is their intersection.

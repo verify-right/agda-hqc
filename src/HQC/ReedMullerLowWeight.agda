@@ -33,7 +33,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans
 open import Relation.Nullary using (¬_)
 open import HQC.ReedMuller using (Symbol; encode; phase)
 open import HQC.ReedMullerWeights using (_⊕_; any; weight-of)
-open import HQC.ReedMullerVectors using (len; flatten; codeword; codeword-weight; non-constant-weight)
+open import HQC.ReedMullerVectors using (len; flatten; codeword; codeword-weight; non-constant-weight; overlap-codewords)
 open import Probability.FixedWeight using (Vector; weight; common; weight-cong; choose)
 open import Probability.JointInclusion using (sub; sub-common)
 open import Probability.SubsetSelection using (sub-sound)
@@ -312,6 +312,16 @@ boundary-pair-intersection : ∀ r (a b e : Vector (len 7 r)) →
 boundary-pair-intersection r a b e we ca cb wi =
   support-intersection a b e (boundary-contained r a e we ca)
     (boundary-contained r b e we cb) (trans we (sym wi))
+
+boundary-nonparallel-pair : ∀ r (s t : Vec Bool 7) c d (e : Vector (len 7 r)) →
+  any s ≡ true → any t ≡ true → any (zipWith _xor_ s t) ≡ true →
+  weight e ≡ 32 * r → Competes r (codeword r (s , c)) e →
+  Competes r (codeword r (t , d)) e →
+  ∀ i → e i ≡ (codeword r (s , c) i ∧ codeword r (t , d) i)
+boundary-nonparallel-pair r s t c d e sn tn distinct we ca cb =
+  boundary-pair-intersection r (codeword r (s , c)) (codeword r (t , d)) e we ca cb
+    (trans (overlap-codewords r s c t d sn tn)
+      (cong (λ x → if x then 32 * r else (if c xor d then 0 else 64 * r)) distinct))
 
 complements-exclusive : ∀ r w (s : Vec Bool 7) c (e : Vector (len 7 r)) → weight e ≡ w → w < 64 * r →
   ¬ (Competes r (codeword r (s , c)) e × Competes r (codeword r (s , not c)) e)
