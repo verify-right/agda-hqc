@@ -62,3 +62,9 @@ rivals. The proof covers ties and is independent of the noise distribution.
 With an explicit crossing inequality, `shell-total-cap` identifies that
 sum with the minimum of the shell size and the 254-rival count. The
 crossing itself must be supplied or certified for the chosen parameters.
+
+`HQC.WorstShellRM.Family.Code.Listed.Trials.bound` combines this coverage
+with the original decoder's fixed-message theorem and the concrete rival
+list. The same shell-proxy moment bounds every message. It holds for any
+finite weighted noise law; a useful numerical estimate for actual correlated
+noise is still required.
