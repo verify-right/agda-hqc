@@ -1,0 +1,18 @@
+# The half-distance boundary
+
+For a repeated RM(1,7) code, every nonconstant codeword has weight `64r`.
+A codeword with support `C` competes with zero on an error support `E` when
+`2|C ∩ E| ≥ 64r`. At error weight `|E| = 32r`, the overlap is at most
+`|E|`, so competition forces `|C ∩ E| = |E|`. Thus `E ⊆ C`, and the
+competitor ties zero rather than being strictly closer.
+
+`HQC.ReedMullerLowWeight.boundary-overlap`, `boundary-contained`, and
+`boundary-no-strict` prove these statements for every `r`. The containment
+proof uses the general finite-set test in `Probability.JointInclusion`.
+`HQC.ReedMullerBoundaryExample` checks a 128-coordinate example with a
+32-position error support contained in a 64-position support.
+
+This is one step in checking the first nonzero branch of Equation (10) of
+[ePrint 2026/461](https://eprint.iacr.org/2026/461). It does not by itself
+count the error supports contained in multiple codewords or establish the
+paper's failure probability.

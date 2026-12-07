@@ -29,12 +29,14 @@ open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Product.Base using (_,_; _×_)
 open import Data.Vec.Base using (Vec; []; _∷_; _++_; lookup; zipWith; replicate)
 import Data.Vec.Properties as VP
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Relation.Nullary using (¬_)
 open import HQC.ReedMuller using (Symbol; encode; phase)
 open import HQC.ReedMullerWeights using (_⊕_; any; weight-of)
 open import HQC.ReedMullerVectors using (len; flatten; codeword; codeword-weight; non-constant-weight)
 open import Probability.FixedWeight using (Vector; weight; common; weight-cong; choose)
+open import Probability.JointInclusion using (sub; sub-common)
+import Data.Bool.Properties as BP
 
 private
   [_] : Bool → ℕ
@@ -209,6 +211,51 @@ complementary r s c t = trans (sym (codeword-xor r (s , c) (s , not c) t)) (tran
 
 Competes : ∀ r → Vector (len 7 r) → Vector (len 7 r) → Set
 Competes r c e = 64 * r ≤ 2 * common c e
+
+-- At half the nonconstant codeword weight, competition requires that
+-- every error position belongs to the codeword support.
+boundary-overlap : ∀ r (c e : Vector (len 7 r)) → weight e ≡ 32 * r →
+  Competes r c e → common c e ≡ weight e
+boundary-overlap r c e we competes = NP.≤-antisym upper lower
+  where
+  upper : common c e ≤ weight e
+  upper = subst₂ _≤_ (sym (weight-Σ (λ i → c i ∧ e i))) (sym (weight-Σ e))
+    (Σ-mono (λ i → pt (c i) (e i)))
+    where
+    pt : ∀ a b → [ a ∧ b ] ≤ [ b ]
+    pt false false = z≤n
+    pt false true = z≤n
+    pt true false = z≤n
+    pt true true = NP.≤-refl
+  twice : ∀ r → 64 * r ≡ 2 * (32 * r)
+  twice = solve-∀
+  lower : weight e ≤ common c e
+  lower = NP.*-cancelˡ-≤ 2
+    (subst (λ z → z ≤ 2 * common c e) (sym (trans (cong (2 *_) we) (sym (twice r)))) competes)
+
+boundary-contained : ∀ r (c e : Vector (len 7 r)) → weight e ≡ 32 * r →
+  Competes r c e → sub e c ≡ true
+boundary-contained r c e we competes = trans (sym (sub-common e c)) (is-true overlap-eq)
+  where
+  overlap-eq : common e c ≡ weight e
+  overlap-eq = trans (weight-cong (λ i → BP.∧-comm (e i) (c i))) (boundary-overlap r c e we competes)
+  is-true : ∀ {a b} → a ≡ b → (a Data.Nat.Base.≡ᵇ b) ≡ true
+  is-true {a} {b} eq = convert (NP.≡⇒≡ᵇ a b eq)
+    where
+    open import Data.Bool.Base using (T)
+    convert : ∀ {x} → T x → x ≡ true
+    convert {true} _ = refl
+    convert {false} ()
+
+boundary-no-strict : ∀ r (c e : Vector (len 7 r)) → weight e ≡ 32 * r →
+  ¬ (64 * r < 2 * common c e)
+boundary-no-strict r c e we strict = NP.<-irrefl (sym eq) strict
+  where
+  twice : ∀ r → 2 * (32 * r) ≡ 64 * r
+  twice = solve-∀
+  eq : 2 * common c e ≡ 64 * r
+  eq = trans (cong (2 *_) (boundary-overlap r c e we (NP.<⇒≤ strict)))
+    (trans (cong (2 *_) we) (twice r))
 
 complements-exclusive : ∀ r w (s : Vec Bool 7) c (e : Vector (len 7 r)) → weight e ≡ w → w < 64 * r →
   ¬ (Competes r (codeword r (s , c)) e × Competes r (codeword r (s , not c)) e)
