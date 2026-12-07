@@ -27,3 +27,9 @@ For nonconstant codewords with distinct slopes, the existing
 `overlap-codewords` theorem gives intersection weight `32r`.
 `boundary-nonparallel-pair` combines it with the pointwise result, so any
 boundary error on which both codewords compete is their intersection.
+
+Two affine codewords also determine a third: the complement of their sum
+contains their common support. `affine-third-support` proves this using
+linearity and complementation. `boundary-third-competes` shows that this
+third word also competes on a boundary error determined by two nonparallel
+competitors. The statement does not yet count all competing words.

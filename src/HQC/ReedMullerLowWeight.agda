@@ -207,6 +207,18 @@ complementary r s c t = trans (sym (codeword-xor r (s , c) (s , not c) t)) (tran
       rep zero n = refl
       rep (suc m) n = cong (true ∷_) (rep m n)
 
+-- The complement of the sum of two affine words contains their
+-- intersection.
+affine-third-support : ∀ r (s t : Vec Bool 7) c d i →
+  codeword r (s , c) i ≡ true → codeword r (t , d) i ≡ true →
+  codeword r (zipWith _xor_ s t , not (c xor d)) i ≡ true
+affine-third-support r s t c d i a b =
+  subst (λ x → x xor codeword r (zipWith _xor_ s t , not (c xor d)) i ≡ true)
+    zero-xor (complementary r (zipWith _xor_ s t) (c xor d) i)
+  where
+  zero-xor : codeword r (zipWith _xor_ s t , c xor d) i ≡ false
+  zero-xor = trans (codeword-xor r (s , c) (t , d) i) (trans (cong₂ _xor_ a b) refl)
+
 ------------------------------------------------------------------------
 -- Competition: 2|e ∧ c| ≥ 64r.
 
@@ -322,6 +334,33 @@ boundary-nonparallel-pair r s t c d e sn tn distinct we ca cb =
   boundary-pair-intersection r (codeword r (s , c)) (codeword r (t , d)) e we ca cb
     (trans (overlap-codewords r s c t d sn tn)
       (cong (λ x → if x then 32 * r else (if c xor d then 0 else 64 * r)) distinct))
+
+boundary-third-competes : ∀ r (s t : Vec Bool 7) c d (e : Vector (len 7 r)) →
+  any s ≡ true → any t ≡ true → any (zipWith _xor_ s t) ≡ true →
+  weight e ≡ 32 * r → Competes r (codeword r (s , c)) e →
+  Competes r (codeword r (t , d)) e →
+  Competes r (codeword r (zipWith _xor_ s t , not (c xor d))) e
+boundary-third-competes r s t c d e sn tn distinct we ca cb =
+  subst (λ z → 64 * r ≤ 2 * z) (sym full) bound
+  where
+  a = codeword r (s , c)
+  b = codeword r (t , d)
+  third = codeword r (zipWith _xor_ s t , not (c xor d))
+  pair = boundary-nonparallel-pair r s t c d e sn tn distinct we ca cb
+  present : ∀ i → e i ≡ true → third i ≡ true
+  present i selected = affine-third-support r s t c d i
+    (BP.∧-conicalˡ (a i) (b i) (trans (sym (pair i)) selected))
+    (BP.∧-conicalʳ (a i) (b i) (trans (sym (pair i)) selected))
+  pt : ∀ i → (third i ∧ e i) ≡ e i
+  pt i with e i in ei
+  ... | false = BP.∧-zeroʳ (third i)
+  ... | true = trans (cong (_∧ true) (present i ei)) refl
+  full : common third e ≡ weight e
+  full = weight-cong pt
+  twice : ∀ r → 64 * r ≡ 2 * (32 * r)
+  twice = solve-∀
+  bound : 64 * r ≤ 2 * weight e
+  bound = NP.≤-reflexive (trans (twice r) (sym (cong (2 *_) we)))
 
 complements-exclusive : ∀ r w (s : Vec Bool 7) c (e : Vector (len 7 r)) → weight e ≡ w → w < 64 * r →
   ¬ (Competes r (codeword r (s , c)) e × Competes r (codeword r (s , not c)) e)
