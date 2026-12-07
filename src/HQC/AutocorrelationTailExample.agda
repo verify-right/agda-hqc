@@ -46,3 +46,10 @@ open import HQC.RunCount 5 using (Shape)
 -- The exact class has 21 words; its division-free upper bound is 42.
 run-class-example : count (Shape 3 2) (vectors 7) ≤ 42
 run-class-example = run-class-upper 2 3 1 refl
+
+open import Data.Nat.Base using (s≤s; z≤n)
+open import HQC.ZeroRuns 5 (from-yes (prime? 7)) using (zero-run-class)
+
+-- A proper nonempty weight class has no zero-run word.
+zero-run-example : count (Shape 3 0) (vectors 7) ≡ 0
+zero-run-example = zero-run-class 2 (s≤s (s≤s (s≤s (s≤s z≤n))))

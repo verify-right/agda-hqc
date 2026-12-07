@@ -37,3 +37,10 @@ a witness at shift one.
 identity to obtain a division-free upper bound. For seven positions, weight
 three and two runs, the exact class has 21 words and the bound is 42. This
 relaxation is convenient for integer certificates but can be loose.
+
+`HQC.ZeroRuns.zero-run-class` covers the endpoint omitted by the positive
+run formula: on a prime cycle, a word with no run ends is constant, so no
+word of weight strictly between zero and the cycle length has zero runs.
+The proof turns zero run ends into zero adjacent changes, then uses the fact
+that the unit shift generates the cycle. The length-seven example checks
+the zero count for weight three.
