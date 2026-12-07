@@ -41,3 +41,9 @@ on a complete weight shell. Above the cutoff it is the shell cardinality;
 below the cutoff it is 254 times the balanced-rival overlap histogram. Thus
 dividing by the shell cardinality gives the uniform-shell proxy mean. This
 is a reference calculation and does not assert uniformity for cyclic noise.
+
+`HQC.WorstShellBound.Family.Code.Trials.bound` composes the envelope with
+the existing fixed-message failure theorem for the original decoder. Its
+rival-coverage premise is explicit, and the same joint-proxy expectation
+bounds every message. The premise and a numerical bound for the actual
+noise law remain to be established for HQC parameters.
