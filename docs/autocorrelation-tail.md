@@ -25,3 +25,7 @@ of nonzero shifts. Its right side is the list length times the single-shift
 run-class tail, even if shift events overlap. The seven-position example
 bounds the union for shifts one and two by `2·7=14`. Applying the theorem
 to all nonzero shifts requires an exhaustive list and its nonzero proof.
+
+`nonzero-shifts` lists every nonzero shift, `shifts-complete` proves
+coverage, and `all-shifts-tail` bounds the union mass by `(n−1)` times the
+single-shift tail. The length-seven example checks this specialization.

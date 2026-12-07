@@ -82,3 +82,25 @@ module ShiftUnion (W threshold : ℕ) where
     Pr (any-of (events ds)) ≤ length ds * tail
   union-tail ds nz = N.≤-trans (G.union-bound weights (vectors n) (events ds) (any-of (events ds)) (λ x e → e))
     (N.≤-reflexive (sum-tail ds nz))
+
+  -- All nonzero residues, with an explicit completeness witness.
+  open import Data.List.Base using (tabulate)
+  import Data.List.Properties as LP
+  import Data.List.Relation.Unary.All.Properties as AP
+  import Data.List.Membership.Propositional.Properties as MP
+  open import Data.List.Membership.Propositional using (_∈_)
+
+  nonzero-shifts : List (Fin n)
+  nonzero-shifts = tabulate {n = suc k} F.suc
+
+  shifts-nonzero : All (λ d → d ≢ F.zero) nonzero-shifts
+  shifts-nonzero = AP.tabulate⁺ {n = suc k} {f = F.suc} (λ i → λ ())
+
+  shifts-complete : ∀ d → d ≢ F.zero → d ∈ nonzero-shifts
+  shifts-complete F.zero nz = ⊥-elim (nz refl)
+    where open import Data.Empty using (⊥-elim)
+  shifts-complete (F.suc i) nz = MP.∈-tabulate⁺ {f = F.suc} i
+
+  all-shifts-tail : Pr (any-of (events nonzero-shifts)) ≤ suc k * tail
+  all-shifts-tail = subst (λ z → Pr (any-of (events nonzero-shifts)) ≤ z * tail)
+    (LP.length-tabulate {n = suc k} F.suc) (union-tail nonzero-shifts shifts-nonzero)

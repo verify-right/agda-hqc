@@ -24,3 +24,7 @@ open ShiftUnion 3 2
 -- A union over shifts one and two is bounded by two single-shift tails.
 union-example : Pr (any-of (events (suc zero ∷ suc (suc zero) ∷ []))) ≤ 14
 union-example = union-tail (suc zero ∷ suc (suc zero) ∷ []) ((λ ()) ∷ (λ ()) ∷ [])
+
+-- All six nonzero shifts are covered, without assuming independent events.
+all-shifts-example : Pr (any-of (events nonzero-shifts)) ≤ 42
+all-shifts-example = all-shifts-tail
