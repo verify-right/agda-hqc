@@ -218,3 +218,19 @@ module DivisionFree (w r threshold : ℕ) (split-size : k ≡ w Data.Nat.Base.+ 
     suc k * upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) a
   all-shifts-truncated a d n≡ guard = N.≤-trans all-shifts-upper
     (N.≤-reflexive (cong (suc k *_) (trans upper-tail-fast (fast-tail-truncate a d n≡ guard))))
+
+  -- Keep the finite event count opaque when specializing a large modulus.
+  opaque
+    all-shifts-count : ℕ
+    all-shifts-count = Pr (any-of (events nonzero-shifts))
+
+    all-shifts-count-def : all-shifts-count ≡ Pr (any-of (events nonzero-shifts))
+    all-shifts-count-def = refl
+
+  all-shifts-truncated-opaque : ∀ a d → n ≡ a + d →
+    (threshold ≤ᵇ (suc w ∸ suc a)) ≡ false →
+    all-shifts-count ≤
+    suc k * upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) a
+  all-shifts-truncated-opaque a d n≡ guard =
+    subst (λ z → z ≤ suc k * upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) a)
+      (sym all-shifts-count-def) (all-shifts-truncated a d n≡ guard)

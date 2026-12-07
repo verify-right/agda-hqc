@@ -71,3 +71,10 @@ theorem or a normalized key distribution.
 `DivisionFree.all-shifts-truncated` combines the union bound with the
 truncated product-binomial sum. This is an unnormalized count bound; the
 seven-bit example checks its use.
+
+`HQC.AutocorrelationHQC1.scaled-count` combines the count bound and the
+integer certificate: twice the number of weight-67 words with some
+nonzero-shift overlap at least 25, multiplied by `2^128`, is strictly
+less than `C(17669,67)`. The factor two is the union-bound numerator for
+two keys. The statement is an integer inequality; an explicit normalized
+probability theorem and a decoder-event estimate are still required.
