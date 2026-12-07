@@ -32,7 +32,7 @@ import HQC.Radius as Radius
 import HQC.EncryptionEvents as EE
 open import HQC.PKE using (module Core)
 open import HQC.Sampler using (word; Upper)
-open import HQC.Failure using (mass)
+open import HQC.Failure using (mass; ofℕ-count; module FB)
 open import HQC.EncryptionSampler using (Triple; shells; function-transfer; cube; Transfers; Seeds)
 open import Data.Nat.Base using (ℕ; suc; _+_; _*_; _^_; _≤_; _∸_)
 import Data.Nat.Properties as NP
@@ -193,3 +193,16 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
             (mass weights fixed-failed) _
             (function-transfer (suc w′) r a up actual (λ {u} {v} → actual-respects {u} {v}))
             uniform-actual (worst-case k′)
+
+        -- A uniform bound on each selected joint event avoids evaluating the
+        -- full conjunction sum separately for every block subset.
+        sampler-worst-uniform : ∀ a → Upper (suc w′) r a → ∀ k′ Q →
+          (∀ s → FM.count s ≡ k′ →
+            mass weights (λ i → FM.conj (λ j i′ → Worst.unsafe (noise-of (at i′)) j) s i) ≤ Q) →
+          choose (suc t) k′ * (cube (100000 * choose (suc w′ + r) (suc w′)) * Seeds (suc w′) r actual)
+            ≤ cube (a * word ^ suc w′) * (choose n k′ * Q)
+        sampler-worst-uniform a up k′ Q bound = NP.≤-trans (sampler-worst a up k′)
+          (NP.*-monoʳ-≤ (cube (a * word ^ suc w′))
+            (P.subst (λ z → FM.conjunction-sum weights k′ (λ j i → Worst.unsafe (noise-of (at i)) j) (λ _ → true) ≤ z * Q)
+              (ofℕ-count (choose n k′))
+              (FB.conjunction-sum-bound weights k′ _ (λ _ → true) Q bound)))

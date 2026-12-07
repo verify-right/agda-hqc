@@ -21,3 +21,9 @@ numerical decryption-failure bound, one must bound this sum and account for
 the distribution of generated keys and the sampler certificate at the
 chosen parameters. No numerical or security guarantee follows from this
 bridge alone.
+
+`sampler-worst-uniform` accepts one bound `Q` on the unnormalized mass of
+every selected set of `k′` unsafe blocks. It bounds their conjunction sum
+by `C(n_RS,k′)·Q`. For example, with `k′=2`, the certificate must bound the
+joint unsafe mass for every pair of blocks. This hypothesis is about joint
+masses, not the product of individual failure probabilities.
