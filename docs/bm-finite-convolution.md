@@ -1,0 +1,19 @@
+# Finite convolution and recurrences
+
+For a coefficient vector `p`, `conv p y` applies a causal convolution to
+the stream `y`. For example, `[a,b]` produces `a·y₀` at position zero and
+`a·y₁ + b·y₀` at position one. Applying `[c,d]` first or second gives the
+same result: distributivity and commutativity rearrange the same finite
+products.
+
+`HQC.TruncatedSeriesCommutation.conv-commute` proves this for all finite
+coefficient vectors over the HQC field. Its induction uses the existing
+linearity and delay laws. `HQC.BMFiniteConvolution.pair-commute` transfers
+the result to bounded coefficient streams, and `pair-zero-on` shows that a
+coefficient vanishes when each term in its finite sum is zero.
+
+These identities support the Berlekamp–Massey recurrence invariant. They
+are algebraic facts about the model; they do not establish that a syndrome
+stream has a short recurrence or that a decoder meets a failure bound. For
+background on recurrence synthesis, see Massey, “Shift-Register Synthesis
+and BCH Decoding,” [IEEE Transactions on Information Theory, 1969](https://doi.org/10.1109/TIT.1969.1054260).
