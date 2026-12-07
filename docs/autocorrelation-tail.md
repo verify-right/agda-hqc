@@ -126,5 +126,6 @@ bound decryption failure.
 
 `DivisionSampler.Sampler.Certified.WithFuel.combined` combines the
 successful-output certificate with a separate exhaustion count. If each
-uses a `2^-b` budget, their sum is below `2^{-(b-1)}`. The HQC-1
-specialization of the exhaustion composition has not yet been checked.
+uses a `2^-b` budget, their sum is below `2^{-(b-1)}`. `HQC.AutocorrelationHQC1Sampler.combined` specializes this to 2412
+candidates: the sum of successful bad-key and exhausted-stream counts is
+less than a `2^-127` fraction of ideal uniform candidate streams.

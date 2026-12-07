@@ -18,3 +18,20 @@ module Certified = Sampler.Certified (2 ^ 128) scaled-count
 -- occupy less than a 2^-128 fraction of the candidate streams.
 -- Exhaustion is not counted in this event.
 open Certified public using (bound)
+
+open import Data.Nat.Base using (ℕ; _*_; _+_; _≤_)
+open import Data.List.Base using ([]; _∷_)
+open import Relation.Nullary.Decidable using (toWitness)
+import Probability.RejectionSampling as RS
+import HQC.KeygenSampler as KS
+
+module Counts = RS.Counts KS.HQC1.N 17669 949
+module Fuel (f : ℕ) (check : (2 ^ 128) * (67 + (67 + 0)) * KS.HQC1.ρ ^ f ≤ KS.HQC1.N ^ f) where
+  module Combined = Certified.WithFuel (2 ^ 127) ((67 + (67 + 0)) * f)
+    (Counts.exhausted ((67 + (67 + 0)) * f) 0 67 (67 ∷ [])) refl (KS.HQC1.fuel (2 ^ 128) f check)
+  open Combined public using (combined)
+
+-- With 2412 candidates, the sum of the successful bad-key count and
+-- exhaustion count is below a 2^-127 fraction of candidate streams.
+module Accounted = Fuel 18 (toWitness {a? = (2 ^ 128) * (67 + (67 + 0)) * KS.HQC1.ρ ^ 18 N.≤? KS.HQC1.N ^ 18} _)
+open Accounted public using (combined)
