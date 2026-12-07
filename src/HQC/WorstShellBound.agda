@@ -9,6 +9,7 @@ import HQC.ReedSolomon as RS
 import HQC.SyndromeDecoder as S
 import HQC.OuterGuarantees as OG
 import HQC.WorstCase as WC
+import HQC.UnsafeRival as Unsafe
 import HQC.Radius as Radius
 import HQC.ShellCapMajorant as Shell
 import HQC.ShellCostBound as ShellBound
@@ -19,7 +20,7 @@ open import Data.Fin.Base using (Fin)
 open import Data.Vec.Base using (Vec; _∷_; _∷ʳ_; lookup)
 open import Data.Sum.Base using (_⊎_)
 open import Data.Product.Base using (Σ)
-open import Relation.Binary.PropositionalEquality using (_≡_; _≢_)
+open import Relation.Binary.PropositionalEquality using (_≡_; _≢_; refl)
 import Relation.Binary.PropositionalEquality
 open import Probability.FixedWeight using (choose)
 import Probability.FactorialMoments N.+-*-commutativeSemiring as FM
@@ -37,6 +38,11 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
     (ds : Distinct (S.powers n 1𝔽)) (nz : ∀ i → lookup (S.powers n 1𝔽) i ≢ 0𝔽) where
     module Codec = O.WithCode.Codec g root ds nz
     module B = WC.Family.Code d toSymbol fromSymbol section offset l k copies g root ds nz
+
+    -- The existing unsafe predicate is the standalone block predicate.
+    opaque
+      unsafe-as-block : ∀ e i → B.unsafe e i ≡ Unsafe.Block.unsafe (Codec.block e i)
+      unsafe-as-block e i = refl
 
     module Trials {z r : ℕ} (w : Fin z → ℕ) (noise : Fin z → Codec.Received)
       (block-weight : Fin n → Fin z → ℕ) (hits : Fin n → Fin z → Fin r → Bool)
