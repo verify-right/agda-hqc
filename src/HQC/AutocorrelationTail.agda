@@ -183,3 +183,31 @@ module DivisionFree (w r threshold : ℕ) (split-size : k ≡ w Data.Nat.Base.+ 
 
   upper-tail-fast : upper-tail ≡ fast-tail
   upper-tail-fast = upto-cong n (λ B → cong ((if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) *_) (class-fast B))
+
+  upto-truncate : ∀ (f : ℕ → ℕ) a d →
+    (∀ j → a Data.Nat.Base.< j → f j ≡ 0) → upto f (a + d) ≡ upto f a
+  upto-truncate f a zero zeroes rewrite N.+-identityʳ a = refl
+  upto-truncate f a (suc d) zeroes rewrite N.+-suc a d =
+    trans (cong (_+ f (suc (a + d))) (upto-truncate f a d zeroes))
+      (trans (cong (upto f a +_) (zeroes (suc (a + d)) (Data.Nat.Base.s≤s (N.m≤m+n a d))))
+        (N.+-identityʳ (upto f a)))
+
+  private
+    open import Data.Empty using (⊥-elim)
+    open import Data.Unit.Base using (tt)
+
+    gate-zero : ∀ a j → (threshold ≤ᵇ (suc w ∸ suc a)) ≡ false →
+      a Data.Nat.Base.< j →
+      (if threshold ≤ᵇ (suc w ∸ j) then 1 else 0) * fast-class j ≡ 0
+    gate-zero a j guard a<j with threshold ≤ᵇ (suc w ∸ j) in test
+    ... | false = refl
+    ... | true = ⊥-elim (subst T guard (N.≤⇒≤ᵇ (N.≤-trans
+      (N.≤ᵇ⇒≤ threshold (suc w ∸ j) (subst T (sym test) tt))
+      (N.∸-monoʳ-≤ (suc w) a<j))))
+
+  fast-tail-truncate : ∀ a d → n ≡ a + d →
+    (threshold ≤ᵇ (suc w ∸ suc a)) ≡ false →
+    fast-tail ≡ upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) a
+  fast-tail-truncate a d n≡ guard = trans
+    (cong (upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B)) n≡)
+    (upto-truncate _ a d (λ j → gate-zero a j guard))

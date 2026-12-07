@@ -56,3 +56,8 @@ with the standard library's product-based binomial coefficients. The
 length-seven example computes the resulting tail as seven. The full sum
 still ranges over the cycle length; evaluating it at HQC size requires
 truncating zero terms and checking the numerical comparison.
+
+`DivisionFree.fast-tail-truncate` cuts the sum at any index after which
+the threshold gate is false. It proves all later terms vanish using
+monotonicity of subtraction. The seven-bit example checks the truncated
+sum.

@@ -62,3 +62,7 @@ division-free-example = DivisionExample.all-shifts-upper
 
 fast-tail-example : DivisionExample.fast-tail ≡ 7
 fast-tail-example = refl
+
+truncated-tail-example : DivisionExample.fast-tail ≡ 7
+truncated-tail-example = Relation.Binary.PropositionalEquality.trans
+  (DivisionExample.fast-tail-truncate 1 6 refl refl) refl
