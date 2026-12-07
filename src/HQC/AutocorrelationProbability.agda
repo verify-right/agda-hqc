@@ -29,6 +29,7 @@ open import Data.Nat.Combinatorics using (_C_)
 open import Data.Rational.Base as Q using (NonZero; _*_)
 open import Relation.Binary.PropositionalEquality using (cong)
 import Probability.ConditionalWord as CW
+import Probability.ConditionalList as CL
 import Probability.Rational as R
 open import Probability.Conditional using (given)
 
@@ -40,6 +41,35 @@ module Shell (n w : ℕ) (event : FW.Vector n → Bool) where
   law-event = λ i → event (Sample.word i)
   law-shell = λ i → shell (Sample.word i)
 
+  -- Every admissible fixed-weight shell has positive conditioning mass.
+  shell-nonzero : w Data.Nat.Base.≤ n → NonZero (R.Pr law-weights law-shell)
+  shell-nonzero valid = QP.pos⇒nonZero (R.Pr law-weights law-shell) {{p-positive}}
+    where
+    open import Data.Nat.Base using (zero; suc; _<_; _≤_)
+    open import Data.List.Base using (length; _∷_)
+    open import Relation.Binary.PropositionalEquality using (subst)
+    import Data.Rational.Properties as QP
+    open import Probability.HypergeometricInverse using (choose-positive)
+
+    shell-count : R.count law-shell ≡ FW.choose n w
+    shell-count = trans (CL.count-lookup shell (Sample.x ∷ Sample.xs))
+      (trans (cong (FW.count shell) (sym Sample.enumeration)) (FW.fixed-weight-count n w))
+
+    count-positive : 0 < R.count law-shell
+    count-positive = subst (0 <_) (sym shell-count) (choose-positive n w valid)
+
+    count-q-positive : Q.Positive (R.ofℕ (R.count law-shell))
+    count-q-positive with R.count law-shell | count-positive
+    ... | suc m | _ = R.ofℕ-suc-positive m
+
+    size = R.ofℕ (suc (length Sample.xs))
+    size-positive = R.ofℕ-suc-positive (length Sample.xs)
+    inverse = Q.1/_ size {{QP.pos⇒nonZero size {{size-positive}}}}
+    p-positive : Q.Positive (R.Pr law-weights law-shell)
+    p-positive = subst Q.Positive (sym (R.uniform-Pr (length Sample.xs) law-shell))
+      (QP.pos*pos⇒pos inverse {{QP.1/pos⇒pos size {{size-positive}}}}
+        (R.ofℕ (R.count law-shell)) {{count-q-positive}})
+
   -- A nonzero conditioning mass is required by the conditional-law API.
   normalized-count : .{{nz : NonZero (R.Pr law-weights law-shell)}} →
     given law-weights law-event law-shell Q.* R.ofℕ (n C w) ≡
@@ -49,6 +79,11 @@ module Shell (n w : ℕ) (event : FW.Vector n → Bool) where
       (cong R.ofℕ (sym (trans (FW.fixed-weight-count n w) (FW.choose≡C n w)))))
     (trans (Sample.count-law event shell {{nz}})
       (cong R.ofℕ (sym (weighted-count event shell (FW.vectors n)))))
+
+  normalized-valid : (valid : w Data.Nat.Base.≤ n) →
+    given law-weights law-event law-shell {{shell-nonzero valid}} Q.* R.ofℕ (n C w) ≡
+    R.ofℕ (G.Pr (λ v → if shell v then 1 else 0) (FW.vectors n) event)
+  normalized-valid valid = normalized-count {{shell-nonzero valid}}
 
 open import Data.Nat.Base using (suc)
 open import Data.Nat.Primality using (Prime)
@@ -66,6 +101,11 @@ module Cycle (k : ℕ) (prime : Prime (modulus k)) (w threshold : ℕ) where
     given L.law-weights L.law-event L.law-shell Q.* R.ofℕ (suc (suc k) C w) ≡
     R.ofℕ (Union.Pr event)
   normalization {{nz}} = L.normalized-count {{nz}}
+
+  normalization-valid : (valid : w Data.Nat.Base.≤ suc (suc k)) →
+    given L.law-weights L.law-event L.law-shell {{L.shell-nonzero valid}} Q.*
+      R.ofℕ (suc (suc k) C w) ≡ R.ofℕ (Union.Pr event)
+  normalization-valid valid = L.normalized-valid valid
 
 open import Data.Nat.Base using (_+_; _<_)
 open import Data.Rational.Base using (ℚ)

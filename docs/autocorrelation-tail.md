@@ -89,3 +89,8 @@ it is not yet a checked specialization of the two-key HQC-1 probability.
 normalization using opaque names for the conditional probability and event
 count. Their defining equalities remain available. This form is intended
 to avoid evaluating a large finite sample space during proof conversion.
+
+For `w ≤ n`, `Shell.shell-nonzero` proves that conditioning on weight `w`
+is valid: the shell has `C(n,w) > 0` words. Consequently,
+`Cycle.normalization-valid` derives the nonzero condition from the weight
+bound instead of assuming it.
