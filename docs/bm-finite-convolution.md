@@ -68,3 +68,12 @@ before deriving message failure.
 message if such a node is a systematic position whose input symbol differs
 from the expected one. The result concerns the repair branch and retains
 the explicit recurrence and node-position hypotheses.
+
+For interpolation nodes with invertible pairwise differences,
+`HQC.BMInterpolationWeights.Leading.lower` and `top` give the standard
+leading-coefficient identity using the leading coefficients of the Newton
+cardinal polynomials as weights. In particular, the weights annihilate
+powers below degree `t` and give one at degree `t`. These statements use
+`Polynomial.Newton.at-nodes` and `recover`; the connection to the product
+formula for barycentric denominators remains separate. See the discussion
+of Lagrange cardinal polynomials in [UCLA interpolation notes](https://math.ucla.edu/~njhu/notes/na/interp/polyinterp/).
