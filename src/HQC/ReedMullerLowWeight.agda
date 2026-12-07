@@ -36,6 +36,7 @@ open import HQC.ReedMullerWeights using (_⊕_; any; weight-of)
 open import HQC.ReedMullerVectors using (len; flatten; codeword; codeword-weight; non-constant-weight)
 open import Probability.FixedWeight using (Vector; weight; common; weight-cong; choose)
 open import Probability.JointInclusion using (sub; sub-common)
+open import Probability.SubsetSelection using (sub-sound)
 import Data.Bool.Properties as BP
 
 private
@@ -256,6 +257,61 @@ boundary-no-strict r c e we strict = NP.<-irrefl (sym eq) strict
   eq : 2 * common c e ≡ 64 * r
   eq = trans (cong (2 *_) (boundary-overlap r c e we (NP.<⇒≤ strict)))
     (trans (cong (2 *_) we) (twice r))
+
+private
+  open import Data.Empty using (⊥-elim)
+  open import Probability.FixedWeight using (tail)
+
+  support-weight-mono : ∀ {n} (a b : Vector n) →
+    (∀ i → a i ≡ true → b i ≡ true) → weight a ≤ weight b
+  support-weight-mono a b included = subst₂ _≤_ (sym (weight-Σ a)) (sym (weight-Σ b))
+    (Σ-mono (λ i → pt (a i) (b i) (included i)))
+    where
+    pt : ∀ x y → (x ≡ true → y ≡ true) → [ x ] ≤ [ y ]
+    pt false y _ = z≤n
+    pt true true _ = NP.≤-refl
+    pt true false f with () ← f refl
+
+  support-equal : ∀ {n} (a b : Vector n) →
+    (∀ i → a i ≡ true → b i ≡ true) → weight a ≡ weight b → ∀ i → a i ≡ b i
+  support-equal {zero} a b included eq ()
+  support-equal {suc n} a b included eq i with a zero in az | b zero in bz
+  ... | true | false = ⊥-elim (bad (trans (sym bz) (included zero az)))
+    where
+    bad : false ≡ true → Data.Empty.⊥
+    bad ()
+  ... | false | true = ⊥-elim (NP.<-irrefl eq (s≤s tail≤))
+    where
+    tail≤ : weight (tail a) ≤ weight (tail b)
+    tail≤ = support-weight-mono (tail a) (tail b) (λ j → included (suc j))
+  ... | false | false with i
+  ...   | zero = trans az (sym bz)
+  ...   | suc j = support-equal (tail a) (tail b) (λ t → included (suc t)) eq j
+  support-equal {suc n} a b included eq i | true | true with i
+  ...   | zero = trans az (sym bz)
+  ...   | suc j = support-equal (tail a) (tail b) (λ t → included (suc t)) (NP.suc-injective eq) j
+
+-- A common subset with the same weight as the intersection is the
+-- intersection, pointwise.
+support-intersection : ∀ {n} (a b e : Vector n) → sub e a ≡ true → sub e b ≡ true →
+  weight e ≡ weight (λ i → a i ∧ b i) → ∀ i → e i ≡ (a i ∧ b i)
+support-intersection {n} a b e ea eb same =
+  support-equal {n = n} e (λ i → a i ∧ b i) included same
+  where
+  sa : ∀ i → e i ≡ true → a i ≡ true
+  sa = sub-sound {n = n} e a ea
+  sb : ∀ i → e i ≡ true → b i ≡ true
+  sb = sub-sound {n = n} e b eb
+  included : ∀ i → e i ≡ true → (a i ∧ b i) ≡ true
+  included i selected rewrite sa i selected | sb i selected = refl
+
+boundary-pair-intersection : ∀ r (a b e : Vector (len 7 r)) →
+  weight e ≡ 32 * r → Competes r a e → Competes r b e →
+  weight (λ i → a i ∧ b i) ≡ 32 * r →
+  ∀ i → e i ≡ (a i ∧ b i)
+boundary-pair-intersection r a b e we ca cb wi =
+  support-intersection a b e (boundary-contained r a e we ca)
+    (boundary-contained r b e we cb) (trans we (sym wi))
 
 complements-exclusive : ∀ r w (s : Vec Bool 7) c (e : Vector (len 7 r)) → weight e ≡ w → w < 64 * r →
   ¬ (Competes r (codeword r (s , c)) e × Competes r (codeword r (s , not c)) e)

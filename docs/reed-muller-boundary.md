@@ -16,3 +16,9 @@ This is one step in checking the first nonzero branch of Equation (10) of
 [ePrint 2026/461](https://eprint.iacr.org/2026/461). It does not by itself
 count the error supports contained in multiple codewords or establish the
 paper's failure probability.
+
+If two competing supports intersect in `32r` positions, they both contain
+the error support and the three sets have equal weight. Therefore the
+error support equals their intersection. This pointwise statement is
+`boundary-pair-intersection`; `support-intersection` proves its finite-set
+argument independently of the code.
