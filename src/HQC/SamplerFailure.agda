@@ -27,6 +27,7 @@ import HQC.SyndromeDecoder as S
 import HQC.OuterGuarantees as OG
 import HQC.MessageAveraging as MA
 import HQC.MessageFailure as MF
+import HQC.WorstCase as WC
 import HQC.Radius as Radius
 import HQC.EncryptionEvents as EE
 open import HQC.PKE using (module Core)
@@ -143,3 +144,52 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
       sampler-failure a up k′ k′≤k Q h′ =
         chain (choose (suc t) k′) _ (cube (a * word ^ suc w′)) (total (λ p → indicator (shells (suc w′) r p) * failing p) (elements E3)) (mass weight failed) (choose n k′ * (256 ^ (k ∸ k′) * Q))
           (step1 a up) step2 (step3 k′ k′≤k Q h′)
+
+      -- A fixed-message version retains the joint unsafe-block sum. Unlike
+      -- the message-average theorem it requires no random-message law.
+      module FixedMessage (m : Vec Byte k) where
+        module Worst = WC.Family.Code d toSymbol fromSymbol section offset l k copies g root ds nz
+        open Worst.Trials weights (λ i → noise-of (at i)) m using (worst-case) renaming (failed to fixed-failed)
+
+        actual : Triple (suc w′) r → ℕ
+        actual ((r₁ , r₂) , e) = indicator
+          (not (equal (decode (unmask y (encryptWord h (publicPart h x y) (encode m) r₁ r₂ e))) m))
+
+        projected : Triple (suc w′) r → ℕ
+        projected p = indicator (not (equal (decode (encode m ⊕ʳ noise-of p)) m))
+
+        actual-projected : ∀ p → actual p ≡ projected p
+        actual-projected ((r₁ , r₂) , e) =
+          cong (λ z → indicator (not (equal z m)))
+            (decode-cong _ _ (residual h x y (encode m) r₁ r₂ e))
+
+        projected-cong : ∀ {p q} → noise-of p ≗ noise-of q → projected p ≡ projected q
+        projected-cong eq = cong (λ z → indicator (not (equal z m)))
+          (decode-cong _ _ (λ i → cong (encode m i xor_) (eq i)))
+          where open import Data.Bool.Base using (_xor_)
+
+        actual-respects : Respects E3 actual
+        actual-respects {(r₁ , r₂) , e} {(r₁′ , r₂′) , e′} eq =
+          let ab , ec = ∧-split eq
+              a , b = ∧-split ab
+          in trans (actual-projected ((r₁ , r₂) , e))
+            (trans (projected-cong {p = ((r₁ , r₂) , e)} {q = ((r₁′ , r₂′) , e′)} (EE.noise-cong w′ r keep x y
+              (agree-sound r₁ r₁′ a) (agree-sound r₂ r₂′ b) (agree-sound e e′ ec)))
+              (sym (actual-projected ((r₁′ , r₂′) , e′))))
+
+        uniform-actual : total (λ p → indicator (shells (suc w′) r p) * actual p) triples
+          ≡ mass weights fixed-failed
+        uniform-actual = trans (sym (E-list (λ p → indicator (shells (suc w′) r p)) actual triples))
+          (Probability.Counting.E-cong {w = weights} (λ _ → refl) (λ i → actual-projected (at i)))
+          where import Probability.Counting
+
+        sampler-worst : ∀ a → Upper (suc w′) r a → ∀ k′ →
+          choose (suc t) k′ * (cube (100000 * choose (suc w′ + r) (suc w′)) * Seeds (suc w′) r actual)
+            ≤ cube (a * word ^ suc w′) *
+              FM.conjunction-sum weights k′ (λ j i → Worst.unsafe (noise-of (at i)) j) (λ _ → true)
+        sampler-worst a up k′ =
+          chain (choose (suc t) k′) _ (cube (a * word ^ suc w′))
+            (total (λ p → indicator (shells (suc w′) r p) * actual p) triples)
+            (mass weights fixed-failed) _
+            (function-transfer (suc w′) r a up actual (λ {u} {v} → actual-respects {u} {v}))
+            uniform-actual (worst-case k′)
