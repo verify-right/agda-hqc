@@ -23,6 +23,21 @@ import HQC.AutocorrelationTail as AT
 open AT k prime using (module ShiftUnion)
 open import Data.Nat.Combinatorics using (_C_)
 
+-- Combine one strict and one weak rare-event certificate of the same size.
+two-budgets : ∀ sample exhausted streams scale →
+  sample * (2 * scale) Data.Nat.Base.< streams →
+  (2 * scale) * exhausted ≤ streams →
+  (sample + exhausted) * scale Data.Nat.Base.< streams
+two-budgets sample exhausted streams scale bad-bound fuel-bound =
+  N.*-cancelˡ-< 2 ((sample + exhausted) * scale) streams
+    (Relation.Binary.PropositionalEquality.subst₂ Data.Nat.Base._<_ (left sample exhausted scale) (right streams)
+      (N.+-mono-<-≤ bad-bound fuel-bound))
+  where
+  left : ∀ a b c → a * (2 * c) + (2 * c) * b ≡ 2 * ((a + b) * c)
+  left = solve-∀
+  right : ∀ x → x + x ≡ 2 * x
+  right = solve-∀
+
 module Event (w threshold : ℕ) where
   module U = ShiftUnion w threshold
   bad : Vector n → Bool
@@ -215,3 +230,14 @@ module DivisionSampler (w′ r threshold : ℕ) (split : k ≡ w′ + r)
       bound : ∀ F → .{{Data.Nat.Base.NonZero S.C.N}} →
         S.C.ΣV F (λ ws → S.C.L.value E.bad-pair (S.C.keygen F (suc w′) ws)) * scale Data.Nat.Base.< S.C.N ^ F
       bound F {{nz}} = transfer-opaque F {{nz}} scale numeric
+
+      module WithFuel (half F exhausted : ℕ) (scale-eq : scale ≡ 2 * half)
+        (fuel-bound : scale * exhausted ≤ S.C.N ^ F) where
+        combined : .{{Data.Nat.Base.NonZero S.C.N}} →
+          (S.C.ΣV F (λ ws → S.C.L.value E.bad-pair (S.C.keygen F (suc w′) ws)) + exhausted) * half
+            Data.Nat.Base.< S.C.N ^ F
+        combined {{nz}} = two-budgets (S.C.ΣV F (λ ws → S.C.L.value E.bad-pair (S.C.keygen F (suc w′) ws))) exhausted (S.C.N ^ F) half
+          (Relation.Binary.PropositionalEquality.subst
+            (λ z → S.C.ΣV F (λ ws → S.C.L.value E.bad-pair (S.C.keygen F (suc w′) ws)) * z Data.Nat.Base.< S.C.N ^ F)
+            scale-eq (bound F {{nz}}))
+          (Relation.Binary.PropositionalEquality.subst (λ z → z * exhausted ≤ S.C.N ^ F) scale-eq fuel-bound)
