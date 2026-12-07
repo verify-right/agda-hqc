@@ -4,6 +4,7 @@ module HQC.BMLocator where
 open import HQC.Byte
 open import HQC.Field using (Distinct; ring)
 open import HQC.BMRecurrence using (reciprocal; window; weight≤length)
+open import HQC.BMReciprocal using (last-term; eval-snoc)
 open import HQC.BMRegisters using (prefix; Beyond; at-prefix; realise; pair)
 import HQC.BMInvariant as BM
 open import HQC.KeyEquation using (recurrence-roots)
@@ -49,14 +50,6 @@ private
   reverse-injective [] [] eq = refl
   reverse-injective (a ∷ p) (b ∷ q) eq = cong₂ _∷_ (VP.∷ʳ-injectiveʳ (reciprocal p) (reciprocal q) eq)
     (reverse-injective p q (VP.∷ʳ-injectiveˡ (reciprocal p) (reciprocal q) eq))
-
-  last-term : ℕ → Byte → Byte → Byte
-  last-term zero a x = a
-  last-term (suc s) a x = x ⊗ last-term s a x
-
-  eval-snoc : ∀ {s} (p : Vec Byte s) a x → RS.eval (p ∷ʳ a) x ≡ RS.eval p x ⊕ last-term s a x
-  eval-snoc [] a x rewrite R.zeroʳ x | R.+-identityʳ a | R.+-identityˡ a = refl
-  eval-snoc {suc s} (b ∷ p) a x rewrite eval-snoc p a x | R.distribˡ x (RS.eval p x) (last-term s a x) = sym (R.+-assoc b _ _)
 
   cancel-right : ∀ a b h → a ⊕ h ≡ b ⊕ h → a ≡ b
   cancel-right a b h eq = trans (sym (twice a)) (trans (cong (_⊕ h) eq) (twice b))

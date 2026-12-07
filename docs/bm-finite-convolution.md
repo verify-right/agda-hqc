@@ -50,7 +50,9 @@ the existing sparse-moment theorem would force it to vanish at every
 node. Newton interpolation would then force every reciprocal coefficient
 to zero, contradicting its leading coefficient one.
 
-This statement uses the forward reciprocal polynomial. Relating its
-nonroots to the decoder's inverse-node evaluation, proving the existence
-of the short recurrence, and connecting the result to message failure are
-separate obligations.
+`HQC.BMReciprocal.reciprocal-eval` relates this reciprocal to the
+register evaluated at the inverse node. `BMNoRoot.correct-symbol-unchanged`
+therefore proves that the executable correction step leaves each active
+error symbol unchanged, for any numerator and derivative registers.
+Existence of the short recurrence and its connection to message failure
+remain separate obligations.

@@ -3,10 +3,12 @@
 module HQC.BMNoRoot where
 
 open import HQC.Byte
-open import HQC.Field using (Distinct; ring)
+open import HQC.Field using (Distinct; ring; isZero-nonzero)
+import HQC.SyndromeDecoder as S
 open import HQC.Moments using (moment; weight; positive-sparse-zero; cancel-factor)
 open import HQC.KeyEquation using (apply; apply-moment; weigh)
 open import HQC.BMRecurrence using (weight≤length; reciprocal; window)
+import HQC.BMReciprocal as Reciprocal
 open import HQC.PolynomialAction using (shift)
 open import HQC.TruncatedSeries using (conv)
 open import HQC.Evaluator using (checks)
@@ -85,3 +87,26 @@ no-root-causal {t} p xs es distinct nonzero active norm rows =
   no-root (reciprocal p) xs es distinct nonzero active (reciprocal-monic p norm)
     (λ j lt → trans (shift (reciprocal p) (moment xs es) j)
       (trans (sym (window p (checks xs es) j)) (rows j lt)))
+
+-- The decoder tests the register at the inverse node.
+no-root-inverse : ∀ {t} (p : Vec Byte (suc t)) (xs es : Vec Byte (suc t)) →
+  Distinct xs → (∀ i → lookup xs i ≢ 0𝔽) → (∀ i → lookup es i ≢ 0𝔽) →
+  head p ≡ 1𝔽 →
+  (∀ j → j < t → conv p (checks xs es) (t Data.Nat.Base.+ j) ≡ 0𝔽) →
+  ∀ i → RS.eval p (inverse (lookup xs i)) ≢ 0𝔽
+no-root-inverse {t} p xs es distinct nonzero active norm rows i root =
+  no-root-causal p xs es distinct nonzero active norm rows i
+    (trans (Reciprocal.reciprocal-eval p (lookup xs i) (nonzero i))
+      (trans (cong ((lookup xs i HQC.Moments.^ t) ⊗_) root)
+        (R.zeroʳ (lookup xs i HQC.Moments.^ t))))
+
+-- Such a register leaves every active error symbol unchanged in the
+-- executable correction step, independently of numerator and derivative.
+correct-symbol-unchanged : ∀ {t} (p z odd : Vec Byte (suc t)) (xs es : Vec Byte (suc t)) →
+  Distinct xs → (∀ i → lookup xs i ≢ 0𝔽) → (∀ i → lookup es i ≢ 0𝔽) →
+  head p ≡ 1𝔽 →
+  (∀ j → j < t → conv p (checks xs es) (t Data.Nat.Base.+ j) ≡ 0𝔽) →
+  ∀ i v → S.correctSymbol p z odd (lookup xs i) v ≡ v
+correct-symbol-unchanged p z odd xs es distinct nonzero active norm rows i v
+  rewrite isZero-nonzero (RS.eval p (inverse (lookup xs i)))
+    (no-root-inverse p xs es distinct nonzero active norm rows i) = refl
