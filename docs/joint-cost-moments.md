@@ -53,3 +53,8 @@ if some sent symbol decodes incorrectly for a noise block, a nonzero
 difference codeword is at least as close to that block as the zero
 codeword. The proof uses the checked nearest-decoder property and code
 translation; ties are included.
+
+`HQC.UnsafeShellCoverage.coverage` completes the rival-coverage step for
+the original repeated RM decoder. Every unsafe block has either weight at
+least `64r` or overlap at least `32r` with one of the listed balanced
+rivals. The proof covers ties and is independent of the noise distribution.
