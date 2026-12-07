@@ -1,0 +1,21 @@
+# Counting high autocorrelation by runs
+
+For a binary word of weight `W`, let `A(d)` count positions where both the
+bit and its shift by `d` are one. Let `E(d)` count ones whose shifted bit is
+zero. Every one belongs to exactly one of these two groups, so
+`A(d) = W − E(d)`.
+
+When the word length is prime and `d` is nonzero, iterating the shift visits
+all positions. In this order, `E(d)` counts the ends of the one-runs. Thus,
+to count words of weight `W` with `A(d) ≥ T`, count the run classes whose
+number of ends `B` satisfies `W − B ≥ T`.
+
+`HQC.AutocorrelationTail.tail-by-runs` proves this unnormalized count
+identity using `HQC.PairLaw.ends-sum`. The checked example at length seven
+counts seven weight-three words with autocorrelation at least two at shift
+one. The individual run classes are counted by `HQC.RunCount.run-count`;
+this is a specialization of the standard circular-composition count
+`n/r · C(W−1,r−1) · C(n−W−1,r−1)`. The proof in `HQC.RunCount` double-counts marked run ends.
+
+The theorem assumes a positive prime cycle and a nonzero shift. It does not
+sum over shifts, normalize the count, or certify an HQC failure rate.
