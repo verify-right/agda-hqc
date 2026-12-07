@@ -15,7 +15,7 @@ import Data.Fin.Properties as FP
 open import Relation.Nullary.Decidable using (yes; no)
 import Relation.Binary.PropositionalEquality as E
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
-open import Data.Empty using (⊥-elim)
+open import Data.Empty using (⊥; ⊥-elim)
 
 -- First position is alpha^0. The first syndrome uses alpha^1.
 orbit : ∀ n → Byte → Byte → Vec Byte n
@@ -121,6 +121,14 @@ module Code (t k : ℕ) where
     ... | true = allZero-sound as h i
     ... | false with h
     ...   | ()
+
+  -- If the syndrome vector is not identically zero, choose runs repair.
+  choose-nonzero : ∀ msg synd →
+    ((∀ i → lookup synd i ≡ 0𝔽) → ⊥) →
+    choose msg synd ≡ repair msg (V.toList synd) (locator t (V.toList synd))
+  choose-nonzero msg synd nonzero with allZero synd in test
+  ... | true = ⊥-elim (nonzero (allZero-sound synd test))
+  ... | false = refl
 
   by-branches : ∀ w out →
     ((∀ i → syndromes w i ≡ 0𝔽) → RS.drop p w ≡ out) →
