@@ -61,3 +61,18 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
           block-weight hits cutoff all-ones k′ cut≤all cover)
           (N.≤-reflexive (W.E-cong {w = w} {v = w} (λ _ → Relation.Binary.PropositionalEquality.refl)
             (λ _ → N.*-identityˡ _))))
+
+    -- Keep the block-level coverage proof abstract until after composing the
+    -- decoder and factorial bounds. This also avoids reducing the block
+    -- decoder while elaborating a concrete list of rivals.
+    module BlockTrials {z r : ℕ} (w : Fin z → ℕ) (noise : Fin z → Codec.Received)
+      (block-weight : RM.Block d copies → ℕ) (hits : RM.Block d copies → Fin r → Bool)
+      (cutoff all-ones : ℕ) (cut≤all : cutoff ≤ all-ones)
+      (cover : ∀ b → Unsafe.Block.unsafe b ≡ true →
+        (all-ones ≤ block-weight b) ⊎ Σ (Fin r) (λ c → hits b c ≡ true)) where
+
+      module R = Trials w noise (λ i ω → block-weight (Codec.block (noise ω) i))
+        (λ i ω → hits (Codec.block (noise ω) i)) cutoff all-ones cut≤all
+        (λ i ω unsafe → cover (Codec.block (noise ω) i)
+          (Relation.Binary.PropositionalEquality.trans (Relation.Binary.PropositionalEquality.sym (unsafe-as-block (noise ω) i)) unsafe))
+      open R public using (F; bound)
