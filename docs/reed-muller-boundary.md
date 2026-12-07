@@ -43,3 +43,9 @@ the total number of distinct intersections still require counting.
 `boundary-unique-phase` proves that, for `r > 0`, two competing codewords
 with the same slope have the same phase. It applies the complementary-pair
 exclusion at weight `32r`.
+
+`boundary-competitor-classification` combines these results: given two
+competing codewords with distinct nonzero slopes, every competing
+nonconstant codeword is one of those two or the complement of their sum.
+The theorem assumes `r > 0` and makes no counting claim about how many
+error supports arise.

@@ -496,6 +496,41 @@ boundary-unique-phase r s true false e we ca cb =
   below : 32 * suc r < 64 * suc r
   below = NP.*-monoˡ-< (suc r) (D.from-yes (32 NP.<? 64))
 
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+
+boundary-competitor-classification : ∀ r (s t u : Vec Bool 7) c d f (e : Vector (len 7 (suc r))) →
+  any s ≡ true → any t ≡ true → any u ≡ true → any (zipWith _xor_ s t) ≡ true →
+  weight e ≡ 32 * suc r → Competes (suc r) (codeword (suc r) (s , c)) e →
+  Competes (suc r) (codeword (suc r) (t , d)) e →
+  Competes (suc r) (codeword (suc r) (u , f)) e →
+  (u ≡ s × f ≡ c) ⊎ (u ≡ t × f ≡ d) ⊎
+  (u ≡ zipWith _xor_ s t × f ≡ not (c xor d))
+boundary-competitor-classification r s t u c d f e sn tn un st we ca cb cu
+  with any (zipWith _xor_ s u) in su
+... | false = inj₁ (us , same-phase)
+  where
+  us : u ≡ s
+  us = sym (xor-zero-equal s u su)
+  same-phase : f ≡ c
+  same-phase = boundary-unique-phase r s f c e we
+    (subst (λ z → Competes (suc r) (codeword (suc r) (z , f)) e) us cu) ca
+... | true with any (zipWith _xor_ t u) in tu
+...   | false = inj₂ (inj₁ (ut , same-phase))
+  where
+  ut : u ≡ t
+  ut = sym (xor-zero-equal t u tu)
+  same-phase : f ≡ d
+  same-phase = boundary-unique-phase r t f d e we
+    (subst (λ z → Competes (suc r) (codeword (suc r) (z , f)) e) ut cu) cb
+...   | true = inj₂ (inj₂ (third , same-phase))
+  where
+  third : u ≡ zipWith _xor_ s t
+  third = boundary-third-slope r s t u c d f e sn tn un st su tu we ca cb cu
+  same-phase : f ≡ not (c xor d)
+  same-phase = boundary-unique-phase r (zipWith _xor_ s t) f (not (c xor d)) e we
+    (subst (λ z → Competes (suc r) (codeword (suc r) (z , f)) e) third cu)
+    (boundary-third-competes (suc r) s t c d e sn tn st we ca cb)
+
 ------------------------------------------------------------------------
 -- Exact failure of one error with k strictly closer and t tied competitors.
 
