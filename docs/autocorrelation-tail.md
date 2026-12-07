@@ -115,3 +115,11 @@ the uniform fixed-weight pair count. It assumes the candidate model of
 rejection threshold. Exhausted streams contribute zero to this count, so
 an application that counts exhaustion as failure must add its separate
 exhaustion bound.
+
+`HQC.AutocorrelationHQC1Sampler.bound` composes the numerical certificate
+with the finite key-sampler transfer. For any fuel, successful outputs in
+which either key has overlap at least 25 at some nonzero shift occupy less
+than a `2^-128` fraction of ideal uniform candidate streams. Exhausted
+streams are excluded from this event. The theorem does not establish that
+SHAKE output is an independent uniform candidate stream, and it does not
+bound decryption failure.
