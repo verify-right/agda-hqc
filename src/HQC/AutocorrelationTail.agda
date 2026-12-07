@@ -128,3 +128,33 @@ module ShiftUnion (W threshold : ℕ) where
     any-of (events nonzero-shifts) x ≡ true
   high-correlation-in-union d x nz hit =
     member-event nonzero-shifts d x (shifts-complete d nz) hit
+
+-- Division-free bound on the run-class sum, including the zero-run case.
+module DivisionFree (w r threshold : ℕ) (split-size : k ≡ w Data.Nat.Base.+ r)
+                    (proper : suc w Data.Nat.Base.< n) where
+  open ShiftUnion (suc w) threshold
+  open import Data.Nat.Base using (zero; _+_; z≤n)
+  open import Probability.FixedWeight using (choose)
+  open import HQC.ZeroRuns k prime using (zero-run-class)
+
+  upper-class : ℕ → ℕ
+  upper-class zero = 0
+  upper-class (suc b) = n * (choose w b * choose r b)
+
+  upper-tail : ℕ
+  upper-tail = upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * upper-class B) n
+
+  private
+    class-bound : ∀ B → count (Shape (suc w) B) (vectors n) ≤ upper-class B
+    class-bound zero = subst (λ z → z ≤ 0) (sym (zero-run-class w proper)) N.≤-refl
+    class-bound (suc b) = run-class-upper w r b split-size
+
+    upto-mono : ∀ {f g : ℕ → ℕ} m → (∀ j → f j ≤ g j) → upto f m ≤ upto g m
+    upto-mono zero le = le 0
+    upto-mono (suc m) le = N.+-mono-≤ (upto-mono m le) (le (suc m))
+
+  tail-upper : tail ≤ upper-tail
+  tail-upper = upto-mono n (λ B → N.*-monoʳ-≤ (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) (class-bound B))
+
+  all-shifts-upper : Pr (any-of (events nonzero-shifts)) ≤ suc k * upper-tail
+  all-shifts-upper = N.≤-trans all-shifts-tail (N.*-monoʳ-≤ (suc k) tail-upper)

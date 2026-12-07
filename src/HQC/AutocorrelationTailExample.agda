@@ -53,3 +53,9 @@ open import HQC.ZeroRuns 5 (from-yes (prime? 7)) using (zero-run-class)
 -- A proper nonempty weight class has no zero-run word.
 zero-run-example : count (Shape 3 0) (vectors 7) ≡ 0
 zero-run-example = zero-run-class 2 (s≤s (s≤s (s≤s (s≤s z≤n))))
+
+module DivisionExample = DivisionFree 2 3 2 refl (s≤s (s≤s (s≤s (s≤s z≤n))))
+
+-- The division-free bound includes all six nonzero shifts.
+division-free-example : Pr (any-of (events nonzero-shifts)) ≤ 42
+division-free-example = DivisionExample.all-shifts-upper

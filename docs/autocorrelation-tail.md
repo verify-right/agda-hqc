@@ -44,3 +44,9 @@ word of weight strictly between zero and the cycle length has zero runs.
 The proof turns zero run ends into zero adjacent changes, then uses the fact
 that the unit shift generates the cycle. The length-seven example checks
 the zero count for weight three.
+
+`DivisionFree.tail-upper` sums the positive-class bounds and removes the
+zero-run class for proper nonempty weights. `all-shifts-upper` combines that
+sum with the union over every nonzero shift. The resulting integer bound
+contains no division. It still requires a numerical comparison and
+normalization before it gives a probability estimate.
