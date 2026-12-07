@@ -38,3 +38,30 @@ pointwise cutoff H weight hits true cutoff≤H coverage with cutoff ≤ᵇ weigh
 ... | false with coverage refl
 ...   | inj₁ H≤weight = ⊥-elim (subst T high (N.≤⇒≤ᵇ (N.≤-trans cutoff≤H H≤weight)))
 ...   | inj₂ (i , hit) = count-hit hits i hit
+
+open import Data.Bool.Base using (_∨_)
+
+any-hit : ∀ {m} → (Fin m → Bool) → Bool
+any-hit {zero} hits = false
+any-hit {suc m} hits = hits F.zero ∨ any-hit (λ i → hits (F.suc i))
+
+private
+  witness : ∀ {m} (hits : Fin m → Bool) → any-hit hits ≡ true → Σ (Fin m) (λ i → hits i ≡ true)
+  witness {suc m} hits proof with hits F.zero in first
+  ... | true = F.zero , first
+  ... | false with witness (λ i → hits (F.suc i)) proof
+  ...   | i , hit = F.suc i , hit
+
+-- The actual union event expressed by one all-ones threshold and the
+-- balanced rival tests. The low-shell threshold is encoded in hits.
+qualifies : ∀ {m} → ℕ → ℕ → (Fin m → Bool) → Bool
+qualifies H weight hits = (H ≤ᵇ weight) ∨ any-hit hits
+
+qualifies-bound : ∀ {m} cutoff H weight (hits : Fin m → Bool) → cutoff ≤ H →
+  W.indicator (qualifies H weight hits) ≤ majorant cutoff weight hits
+qualifies-bound cutoff H weight hits cutoff≤H = pointwise cutoff H weight hits (qualifies H weight hits) cutoff≤H coverage
+  where
+  coverage : qualifies H weight hits ≡ true → (H ≤ weight) ⊎ Σ (Fin _) (λ i → hits i ≡ true)
+  coverage proof with H ≤ᵇ weight in all
+  ... | true = inj₁ (N.≤ᵇ⇒≤ H weight (subst T (sym all) tt))
+  ... | false = inj₂ (witness hits proof)

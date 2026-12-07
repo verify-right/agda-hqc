@@ -29,3 +29,9 @@ hard-decision joint factorial sum. `bound` does the same for two event
 families and an optional gate. In both cases the remaining expectation is
 under the original finite weighted law. The theorems do not supply the
 Reed–Muller rival classification or a numerical estimate of that expectation.
+
+`HQC.ReedMullerShellMajorant` instantiates the envelope with the existing
+254 balanced Reed–Muller competitors and their actual overlap tests. Its
+`hard-bound` and `cost-bound` apply to any finite weighted noise law. Their
+left sides use the explicitly defined rival event; connecting that event to
+an executable decoder's unsafe predicate remains a separate proof.
