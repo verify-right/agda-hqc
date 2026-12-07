@@ -35,3 +35,9 @@ Reed–Muller rival classification or a numerical estimate of that expectation.
 `hard-bound` and `cost-bound` apply to any finite weighted noise law. Their
 left sides use the explicitly defined rival event; connecting that event to
 an executable decoder's unsafe predicate remains a separate proof.
+
+`HQC.ReedMullerShellHistogram.shell-total-balanced` computes the proxy sum
+on a complete weight shell. Above the cutoff it is the shell cardinality;
+below the cutoff it is 254 times the balanced-rival overlap histogram. Thus
+dividing by the shell cardinality gives the uniform-shell proxy mean. This
+is a reference calculation and does not assert uniformity for cyclic noise.
