@@ -123,3 +123,8 @@ than a `2^-128` fraction of ideal uniform candidate streams. Exhausted
 streams are excluded from this event. The theorem does not establish that
 SHAKE output is an independent uniform candidate stream, and it does not
 bound decryption failure.
+
+`DivisionSampler.Sampler.Certified.WithFuel.combined` combines the
+successful-output certificate with a separate exhaustion count. If each
+uses a `2^-b` budget, their sum is below `2^{-(b-1)}`. The HQC-1
+specialization of the exhaustion composition has not yet been checked.
