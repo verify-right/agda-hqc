@@ -61,3 +61,9 @@ truncating zero terms and checking the numerical comparison.
 the threshold gate is false. It proves all later terms vanish using
 monotonicity of subtraction. The seven-bit example checks the truncated
 sum.
+
+`HQC.AutocorrelationCertificate.certificate` checks the integer comparison
+for length 17669, weight 67, overlap threshold 25, two keys and all 17668
+nonzero shifts. It checks the truncated sum and the binomial denominator.
+The arithmetic certificate is not yet connected to the general counting
+theorem or a normalized key distribution.
