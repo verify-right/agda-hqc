@@ -47,3 +47,9 @@ the existing fixed-message failure theorem for the original decoder. Its
 rival-coverage premise is explicit, and the same joint-proxy expectation
 bounds every message. The premise and a numerical bound for the actual
 noise law remain to be established for HQC parameters.
+
+`HQC.UnsafeRival.Block.rival` gives the next step for the original decoder:
+if some sent symbol decodes incorrectly for a noise block, a nonzero
+difference codeword is at least as close to that block as the zero
+codeword. The proof uses the checked nearest-decoder property and code
+translation; ties are included.
