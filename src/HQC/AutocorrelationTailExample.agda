@@ -66,3 +66,6 @@ fast-tail-example = refl
 truncated-tail-example : DivisionExample.fast-tail ≡ 7
 truncated-tail-example = Relation.Binary.PropositionalEquality.trans
   (DivisionExample.fast-tail-truncate 1 6 refl refl) refl
+
+truncated-union-example : Pr (any-of (events nonzero-shifts)) ≤ 42
+truncated-union-example = DivisionExample.all-shifts-truncated 1 6 refl refl

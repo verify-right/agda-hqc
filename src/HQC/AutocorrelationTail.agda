@@ -211,3 +211,10 @@ module DivisionFree (w r threshold : ℕ) (split-size : k ≡ w Data.Nat.Base.+ 
   fast-tail-truncate a d n≡ guard = trans
     (cong (upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B)) n≡)
     (upto-truncate _ a d (λ j → gate-zero a j guard))
+
+  all-shifts-truncated : ∀ a d → n ≡ a + d →
+    (threshold ≤ᵇ (suc w ∸ suc a)) ≡ false →
+    Pr (any-of (events nonzero-shifts)) ≤
+    suc k * upto (λ B → (if threshold ≤ᵇ (suc w ∸ B) then 1 else 0) * fast-class B) a
+  all-shifts-truncated a d n≡ guard = N.≤-trans all-shifts-upper
+    (N.≤-reflexive (cong (suc k *_) (trans upper-tail-fast (fast-tail-truncate a d n≡ guard))))

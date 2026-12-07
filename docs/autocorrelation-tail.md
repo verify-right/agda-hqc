@@ -67,3 +67,7 @@ for length 17669, weight 67, overlap threshold 25, two keys and all 17668
 nonzero shifts. It checks the truncated sum and the binomial denominator.
 The arithmetic certificate is not yet connected to the general counting
 theorem or a normalized key distribution.
+
+`DivisionFree.all-shifts-truncated` combines the union bound with the
+truncated product-binomial sum. This is an unnormalized count bound; the
+seven-bit example checks its use.
