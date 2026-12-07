@@ -66,3 +66,25 @@ module Cycle (k : ℕ) (prime : Prime (modulus k)) (w threshold : ℕ) where
     given L.law-weights L.law-event L.law-shell Q.* R.ofℕ (suc (suc k) C w) ≡
     R.ofℕ (Union.Pr event)
   normalization {{nz}} = L.normalized-count {{nz}}
+
+open import Data.Nat.Base using (_+_; _<_)
+open import Data.Rational.Base using (ℚ)
+
+module Division (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
+                (split : k ≡ w + r) (proper : suc w < suc (suc k)) where
+  module P = Cycle k prime (suc w) threshold
+  module Tail = A k prime
+  module D = Tail.DivisionFree w r threshold split proper
+
+  opaque
+    probability : .{{nz : NonZero (R.Pr P.L.law-weights P.L.law-shell)}} → ℚ
+    probability {{nz}} = given P.L.law-weights P.L.law-event P.L.law-shell {{nz}}
+
+    probability-def : .{{nz : NonZero (R.Pr P.L.law-weights P.L.law-shell)}} →
+      probability {{nz}} ≡ given P.L.law-weights P.L.law-event P.L.law-shell {{nz}}
+    probability-def {{nz}} = refl
+
+  count-law : .{{nz : NonZero (R.Pr P.L.law-weights P.L.law-shell)}} →
+    probability {{nz}} Q.* R.ofℕ (suc (suc k) C suc w) ≡ R.ofℕ D.all-shifts-count
+  count-law {{nz}} = trans (cong (Q._* R.ofℕ (suc (suc k) C suc w)) (probability-def {{nz}}))
+    (trans (P.normalization {{nz}}) (cong R.ofℕ (sym D.all-shifts-count-def)))

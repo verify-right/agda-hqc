@@ -84,3 +84,8 @@ count to the probability under a uniformly enumerated word conditioned on
 its weight. It clears the binomial denominator and explicitly requires the
 conditioning event to have nonzero probability. The theorem is generic;
 it is not yet a checked specialization of the two-key HQC-1 probability.
+
+`HQC.AutocorrelationProbability.Division.count-law` gives the same
+normalization using opaque names for the conditional probability and event
+count. Their defining equalities remain available. This form is intended
+to avoid evaluating a large finite sample space during proof conversion.
