@@ -78,3 +78,9 @@ nonzero-shift overlap at least 25, multiplied by `2^128`, is strictly
 less than `C(17669,67)`. The factor two is the union-bound numerator for
 two keys. The statement is an integer inequality; an explicit normalized
 probability theorem and a decoder-event estimate are still required.
+
+`HQC.AutocorrelationProbability.Cycle.normalization` relates the all-shift
+count to the probability under a uniformly enumerated word conditioned on
+its weight. It clears the binomial denominator and explicitly requires the
+conditioning event to have nonzero probability. The theorem is generic;
+it is not yet a checked specialization of the two-key HQC-1 probability.
