@@ -102,3 +102,8 @@ checks.
 weight with the inverse of the product of its differences from the other
 nodes. `Exact.lower` and `Exact.top` give the Lagrange power-sum identities
 in this explicit product form.
+
+`HQC.BMBarycentricExplicit.Construction.value` and `leading` express the
+interpolant and its leading coefficient using the product-of-gaps
+denominators. These are the barycentric values used in the recurrence
+construction.
