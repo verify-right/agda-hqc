@@ -168,7 +168,7 @@ module Division (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
 -- not be independent.
 module TwoKeyUnion {n : ℕ} (weights : R.Weights n)
   (first second : Data.Fin.Base.Fin n → Bool) (nonneg : R.Nonneg weights)
-  (p : ℚ) (first-law : R.Pr weights first ≡ p) (second-law : R.Pr weights second ≡ p)
+  (p : ℚ) (first-upper : R.Pr weights first Q.≤ p) (second-upper : R.Pr weights second Q.≤ p)
   (scale : ℕ) (single-bound : p Q.* R.ofℕ (2 Data.Nat.Base.* scale) Q.< Q.1ℚ) where
 
   open import Data.Bool.Base using (_∨_)
@@ -181,8 +181,7 @@ module TwoKeyUnion {n : ℕ} (weights : R.Weights n)
   scaled-union = QP.≤-<-trans upper (subst (Q._< Q.1ℚ) (sym identity) single-bound)
     where
     sum-bound : R.Pr weights (λ i → first i ∨ second i) Q.≤ p Q.+ p
-    sum-bound = subst (R.Pr weights (λ i → first i ∨ second i) Q.≤_)
-      (Relation.Binary.PropositionalEquality.cong₂ Q._+_ first-law second-law) (R.union-bound first second nonneg)
+    sum-bound = QP.≤-trans (R.union-bound first second nonneg) (QP.+-mono-≤ first-upper second-upper)
     upper : R.Pr weights (λ i → first i ∨ second i) Q.* R.ofℕ scale Q.≤ (p Q.+ p) Q.* R.ofℕ scale
     upper = QP.*-monoʳ-≤-nonNeg (R.ofℕ scale) {{Q.nonNegative (R.ofℕ-nonneg scale)}} sum-bound
     ring : ∀ a b → (a Q.+ a) Q.* b ≡ a Q.* (R.ofℕ 2 Q.* b)
@@ -199,6 +198,6 @@ module CertifiedPair (k : ℕ) (prime : Prime (modulus k)) (w r threshold : ℕ)
     module C = D.Certified (2 Data.Nat.Base.* scale) numeric
     single = D.probability {{D.P.L.shell-nonzero (N.<⇒≤ proper)}}
     module Pair {n} (weights : R.Weights n) (first second : Data.Fin.Base.Fin n → Bool)
-      (nonneg : R.Nonneg weights) (first-law : R.Pr weights first ≡ single)
-      (second-law : R.Pr weights second ≡ single) =
-      TwoKeyUnion weights first second nonneg single first-law second-law scale C.scaled-valid
+      (nonneg : R.Nonneg weights) (first-upper : R.Pr weights first Q.≤ single)
+      (second-upper : R.Pr weights second Q.≤ single) =
+      TwoKeyUnion weights first second nonneg single first-upper second-upper scale C.scaled-valid

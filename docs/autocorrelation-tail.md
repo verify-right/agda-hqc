@@ -104,6 +104,6 @@ separate obligations; this estimate does not bound decoder failure.
 
 `HQC.AutocorrelationHQC1Probability.PairCertificate.Pair.scaled-union`
 proves the two-event union is below `2^-128` for any finite nonnegative
-joint law whose two event probabilities both equal the uniform-shell
+joint law whose two event probabilities are each at most the uniform-shell
 single-key probability. It does not assume the keys are independent. The
-marginal equalities must still be established for the chosen key sampler.
+marginal upper bounds must still be established for the chosen key sampler.
