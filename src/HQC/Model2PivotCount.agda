@@ -24,11 +24,11 @@ admissible xs wrong excluded fibre L A lower included upper =
 
 open import Data.Bool.Base using (false)
 import Data.Bool.Properties as BP
-open import Data.Empty using (⊥-elim)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Data.Product.Base using (proj₁; proj₂)
 open import Data.List.Relation.Unary.Any using (any?; satisfied)
 open import Relation.Nullary.Decidable using (Dec; yes; no; does)
-open import Relation.Binary.PropositionalEquality using (refl; sym; trans)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans; subst)
 open import Probability.FixedWeight using (count-cong)
 open import Probability.Finite using (count-absent)
 
@@ -67,6 +67,7 @@ admissible-unique xs wrong excluded output _≟_ L A lower unique fibre-bound
 open import HQC.Byte using (Byte; 0𝔽; _≟_; isZero)
 open import HQC.Field using (Distinct; isZero-sound)
 import HQC.BMBarycentricPivot as Pivot
+import HQC.BMBarycentricFailure as Failure
 open import Data.Vec.Base using (Vec; _∷_; lookup)
 open import Relation.Binary.PropositionalEquality using (_≢_)
 
@@ -103,6 +104,23 @@ module Barycentric {t : ℕ} (β : Byte) (nodes magnitudes : Vec Byte t)
     where
     left-true : ∀ {a b} → a ∧ b ≡ true → a ≡ true
     left-true {true} {true} _ = refl
+
+  private
+    zero-test-impossible : not (isZero 0𝔽) ≡ true → ⊥
+    zero-test-impossible ()
+
+  -- A candidate counted by the concrete test has a nonzero coefficient.
+  test-nonzero : ∀ e (enz : e ≢ 0𝔽) →
+    not (isZero (P.For.C.D e enz)) ≡ true → P.For.C.D e enz ≢ 0𝔽
+  test-nonzero e enz passed eq = zero-test-impossible
+    (subst (λ z → not (isZero z) ≡ true) eq passed)
+
+  -- The checked finite BM theorem now applies directly to such a candidate.
+  module ActualChoose (e : Byte) (enz : e ≢ 0𝔽)
+    (passed : not (isZero (P.For.C.D e enz)) ≡ true) where
+    module F = Failure.Case (β ∷ nodes) (e ∷ magnitudes) distinct nonzero (P.For.all-active e enz)
+    module Result = F.ActualChoose (test-nonzero e enz passed)
+    open Result public using (choose-fails)
 
 open import Probability.FixedWeight using (total)
 open import Probability.Finite using (total-mono)
