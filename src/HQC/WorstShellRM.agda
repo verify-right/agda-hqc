@@ -60,7 +60,7 @@ module Family (toSymbol : Byte → RM.Symbol 7) (fromSymbol : RM.Symbol 7 → By
         (cutoff : ℕ) (cut≤all : cutoff ≤ 64 * copies) where
         module C = GenericCode.BlockTrials {r = K} w noise block-weight block-hits
           cutoff (64 * copies) cut≤all (Coverage′.coverage copies)
-        open C public using (F; bound; unsafe-proxy)
+        open C public using (bound; unsafe-proxy)
 
     -- Use the checked list containing all 254 balanced competitors.
     module Listed = WithRivals (length competitors) (λ i → lookup (fromList competitors) i) Enumeration.complete

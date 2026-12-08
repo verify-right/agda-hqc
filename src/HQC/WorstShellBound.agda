@@ -83,4 +83,4 @@ module Family (d : ℕ) (toSymbol : Byte → RM.Symbol d) (fromSymbol : RM.Symbo
         (λ i ω → hits (Codec.block (noise ω) i)) cutoff all-ones cut≤all
         (λ i ω unsafe → cover (Codec.block (noise ω) i)
           (Relation.Binary.PropositionalEquality.trans (Relation.Binary.PropositionalEquality.sym (unsafe-as-block (noise ω) i)) unsafe))
-      open R public using (F; bound; unsafe-proxy)
+      open R public using (bound; unsafe-proxy)
