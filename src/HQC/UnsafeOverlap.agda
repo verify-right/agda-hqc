@@ -94,6 +94,10 @@ private
   ones-common : ∀ {r} (bits : Vector (V.len 7 r)) → common (V.codeword r ones) bits ≡ weight bits
   ones-common {r} bits = weight-cong (λ i → cong (_∧ bits i) (word-constant 7 r true i))
 
+-- Length of the flattened repeated RM block.
+length-power : ∀ d r → V.len d r ≡ (2 ^ d) * r
+length-power = len-law
+
 -- Concrete thresholds for the balanced and all-ones rivals.
 balanced-close : ∀ r (e : RM.Block 7 r) (c : Competitor) →
   RM.distance e (symbol c) ≤ RM.distance e 0ˢ →
