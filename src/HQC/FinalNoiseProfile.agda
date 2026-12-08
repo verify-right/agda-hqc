@@ -176,3 +176,24 @@ part-merge {m} {k} {suc n} col merge v target = trans
   head : W.sum (λ j → if same (merge j) target then (if v zero ∧ same (col zero) j then 1 else 0) else 0) ≡
     (if v zero ∧ same (merge (col zero)) target then 1 else 0)
   head = trans (W.sum-cong-≋ entry) (W.delta-left (col zero) (λ j → if v zero ∧ same (merge j) target then 1 else 0))
+
+private
+  every-intro : ∀ {m} (p : Fin m → Bool) → (∀ i → p i ≡ true) → every p ≡ true
+  every-intro {zero} p yes = refl
+  every-intro {suc m} p yes rewrite yes zero = every-intro (λ i → p (suc i)) (λ i → yes (suc i))
+
+  T-true : ∀ {b} → T b → b ≡ true
+  T-true {true} _ = refl
+
+-- A profile for the refined colouring determines every merged profile.
+merge-profile : ∀ {m k n} (col : Fin n → Fin m) (merge : Fin m → Fin k)
+  (κ : Fin m → ℕ) (v : Vector n) → Match col κ v ≡ true →
+  Match (λ i → merge (col i))
+    (λ q → W.sum (λ j → if same (merge j) q then κ j else 0)) v ≡ true
+merge-profile {m} col merge κ v matched = every-intro _ (λ q → T-true
+  (N.≡⇒≡ᵇ _ _ (trans (part-merge col merge v q)
+    (W.sum-cong-≋ {m} (λ j → gate (same (merge j) q) (match-part col κ v matched j))))))
+  where
+  gate : ∀ b {a c} → a ≡ c → (if b then a else 0) ≡ (if b then c else 0)
+  gate false eq = refl
+  gate true eq = eq
