@@ -64,8 +64,8 @@ admissible-unique xs wrong excluded output _≟_ L A lower unique fibre-bound
   zero-count = trans (sym (count-cong (λ x → test (excluded x ∧ wrong x)) xs))
     (count-absent (λ x → (excluded x ∧ wrong x) BP.≟ true) xs absent)
 
-open import HQC.Byte using (Byte; 0𝔽; _≟_)
-open import HQC.Field using (Distinct)
+open import HQC.Byte using (Byte; 0𝔽; _≟_; isZero)
+open import HQC.Field using (Distinct; isZero-sound)
 import HQC.BMBarycentricPivot as Pivot
 open import Data.Vec.Base using (Vec; _∷_; lookup)
 open import Relation.Binary.PropositionalEquality using (_≢_)
@@ -87,6 +87,22 @@ module Barycentric {t : ℕ} (β : Byte) (nodes magnitudes : Vec Byte t)
     admissible-unique xs wrong excluded output _≟_ L A lower
       (λ x y ex ey → P.unique (output x) (output y) (nz x ex) (nz y ey)
         (exceptional x ex) (exceptional y ey)) fibres
+
+  -- For a candidate list whose outputs are nonzero, the exceptional test
+  -- is the actual zero test on the barycentric leading coefficient.
+  concrete-pivots : ∀ {X : Set} (xs : List X) (wrong : X → Bool)
+    (output : X → Byte) (nz : ∀ x → output x ≢ 0𝔽) (L A : ℕ) →
+    L ≤ count wrong xs →
+    (∀ y → count (λ x → wrong x ∧ does (output x ≟ y)) xs ≤ A) →
+    L ∸ A ≤ count (λ x → not (isZero (P.For.C.D (output x) (nz x))) ∧ wrong x) xs
+  concrete-pivots xs wrong output nz L A lower fibres = admissible-unique xs wrong
+    (λ x → isZero (P.For.C.D (output x) (nz x))) output _≟_ L A lower
+    (λ x y ex ey → P.unique (output x) (output y) (nz x) (nz y)
+      (isZero-sound (P.For.C.D (output x) (nz x)) (left-true ex))
+      (isZero-sound (P.For.C.D (output y) (nz y)) (left-true ey))) fibres
+    where
+    left-true : ∀ {a b} → a ∧ b ≡ true → a ≡ true
+    left-true {true} {true} _ = refl
 
 open import Probability.FixedWeight using (total)
 open import Probability.Finite using (total-mono)
