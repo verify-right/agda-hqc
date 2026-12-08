@@ -77,10 +77,9 @@ module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
     HQC.ReedMullerShellHistogram.balanced r shell threshold
   weak-bound = N.≤-trans bound (N.≤-reflexive (balanced-histogram rival))
     where
-    open import Probability.WordMoments using (zeros-∸)
     balanced-histogram : ∀ p → Hist.histogram (V.codeword r (symbol p)) shell threshold ≡
       HQC.ReedMullerShellHistogram.balanced r shell threshold
-    balanced-histogram ((s , nz) , bit) rewrite zeros-∸ (V.codeword r (s , bit)) | V.non-constant-weight r s bit nz = refl
+    balanced-histogram = HQC.ReedMullerShellHistogram.competitor-histogram r shell threshold
 
 -- The vector-to-block reconstruction discharges the representation premise.
 module Concrete (r shell : ℕ) (sent : RM.Symbol 7) (rival : Competitor) =

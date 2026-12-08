@@ -8,7 +8,7 @@ open import Data.List.Base using (map)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 open import Probability.FixedWeight using (Vector; weight; common; vectors; count; total; choose; count-map; total-cong)
 open import HQC.ReedMullerVectors using (len; codeword)
-open import HQC.ReedMullerFailure using (competitors; symbol)
+open import HQC.ReedMullerFailure using (Competitor; competitors; symbol)
 import HQC.ReedMullerShellMajorant as M
 import HQC.ShellReferenceHistogram as H
 
@@ -63,6 +63,12 @@ private
     point ((s , nonzero) , bit) = hist-size (codeword r (s , bit)) (64 * r) shell h (non-constant-weight r s bit nonzero)
 
 -- Explicit 254-rival count before division by the shell size.
+-- Every nonconstant affine rival has the same within-shell overlap count.
+competitor-histogram : ∀ r shell h (p : Competitor) →
+  H.histogram (codeword r (symbol p)) shell h ≡ balanced r shell h
+competitor-histogram r shell h ((s , nz) , bit) =
+  hist-size (codeword r (s , bit)) (64 * r) shell h (non-constant-weight r s bit nz)
+
 shell-total-balanced : ∀ r shell h cutoff →
   total (λ e → if weight e ≡ᵇ shell then M.proxy r h cutoff e else 0) (vectors (len 7 r)) ≡
   (if cutoff ≤ᵇ shell then choose (len 7 r) shell else 254 * balanced r shell h)
