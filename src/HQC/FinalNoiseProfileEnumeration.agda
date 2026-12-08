@@ -4,7 +4,8 @@ module HQC.FinalNoiseProfileEnumeration where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _≤_; z≤n; s≤s)
 import Data.Nat.Properties as N
-open import Data.Bool.Base using (Bool; true; false)
+open import Data.Bool.Base using (Bool; true; false; if_then_else_)
+import Probability.Weights N.+-*-commutativeSemiring as W
 import Data.Bool.Properties as BP
 open import Data.Fin.Base as F using (Fin)
 import Data.Fin.Properties as FP
@@ -65,3 +66,15 @@ module Enumeration {m n : ℕ} (col : Fin n → Fin m) where
   complete : ∀ v → count (λ κ → Match col κ v) profiles ≡ 1
   complete v = trans (count-map (λ κ → Match col κ v) decode PF.elements)
     (trans (count-cong (same-test v) PF.elements) (PF.once (encode v)))
+
+  -- Exact global fixed-weight profile sum for any profile-measurable event.
+  exact-shell-sum : ∀ e (event : Vector n → Bool) (outcome : (Fin m → ℕ) → Bool) →
+    (∀ κ v → Match col κ v ≡ true → event v ≡ outcome κ) →
+    count (λ v → (Probability.FixedWeight.weight v Data.Nat.Base.≡ᵇ e) Data.Bool.Base.∧ event v)
+      (Probability.FixedWeight.vectors n) ≡
+    Probability.FixedWeight.total (λ κ →
+      if (W.sum κ Data.Nat.Base.≡ᵇ e) Data.Bool.Base.∧ outcome κ then
+        Probability.Colours.prod (λ i → Probability.FixedWeight.choose (Probability.Colours.size col i) (κ i))
+      else 0) profiles
+  exact-shell-sum e event outcome fixed = HQC.FinalNoiseProfile.shell-profile-sum
+    col profiles e event outcome complete fixed
