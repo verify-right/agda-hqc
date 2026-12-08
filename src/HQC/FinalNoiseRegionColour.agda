@@ -7,9 +7,9 @@ open import Data.Bool.Base using (Bool; true; false)
 open import Data.Fin.Base as F using (Fin; zero; suc; _↑ˡ_; _↑ʳ_; splitAt)
 import Data.Fin.Properties as FP
 open import Data.Sum.Base using (inj₁; inj₂)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 open import Probability.FixedWeight using (Vector)
-open import Probability.Colours using (same)
+open import Probability.Colours using (same; same-sound)
 import Probability.PairOverlap as Pair
 import HQC.FinalNoiseRegionEvents as Events
 
@@ -17,6 +17,11 @@ module Disjoint {n r : ℕ} (owner : Fin n → Fin (suc r)) (base : Vector n) wh
   -- Owner zero is the complement; owner (suc j) is selected region j.
   region : Fin r → Vector n
   region j i = same (owner i) (suc j)
+
+  -- A coordinate cannot belong to two different selected regions.
+  disjoint : ∀ i j k → region j i ≡ true → region k i ≡ true → j ≡ k
+  disjoint i j k x y = FP.suc-injective
+    (trans (sym (same-sound (owner i) (suc j) x)) (same-sound (owner i) (suc k) y))
 
   colour : Fin n → Fin (suc r + suc r)
   colour i with base i
