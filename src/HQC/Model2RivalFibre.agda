@@ -1,0 +1,68 @@
+{-# OPTIONS --safe --without-K #-}
+-- A fixed wrong RM output is contained in one overlap event.
+module HQC.Model2RivalFibre where
+
+open import Data.Nat.Base using (ℕ; _*_; _≤_; _≤ᵇ_; _≡ᵇ_)
+import Data.Nat.Properties as N
+open import Data.Bool.Base using (Bool; true; false; T; _∧_)
+open import Data.Unit.Base using (tt)
+open import Data.Fin.Base using (Fin)
+open import Data.Vec.Base using (lookup)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; cong; subst₂)
+open import Relation.Nullary.Decidable using (does)
+open import Probability.FixedWeight using (Vector; weight; common; vectors; count; overlap-law; weight-cong)
+open import Probability.IncidenceSelection using (count-mono)
+open import Probability.Finite using (does-true)
+import HQC.ReedMuller as RM
+import HQC.ReedMullerVectors as V
+import HQC.MaximumLikelihood as ML
+import HQC.UnsafeOverlap as Overlap
+import HQC.ShellReferenceHistogram as Hist
+open import HQC.ReedMullerFailure using (Competitor; symbol)
+open import HQC.TieFairness using (_⊞_; _⊕ˢ_; 0ˢ; ⊕-cancel; ⊕-self; shift)
+
+module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
+  (flat : ∀ e i → lookup (V.flatten (block e)) i ≡ e i)
+  (sent : RM.Symbol 7) (rival : Competitor) where
+
+  c = symbol rival
+  support = V.codeword r c
+  threshold = 32 * r
+
+  fibre : Vector (V.len 7 r) → Bool
+  fibre e = (weight e ≡ᵇ shell) ∧ does (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (c ⊕ˢ sent))
+
+  hit : Vector (V.len 7 r) → Bool
+  hit e = (weight e ≡ᵇ shell) ∧ (threshold ≤ᵇ common support e)
+
+  private
+    truth : ∀ {b : Bool} → T b → b ≡ true
+    truth {true} _ = refl
+
+    left : ∀ {a b : Bool} → a ∧ b ≡ true → a ≡ true
+    left {true} {true} _ = refl
+
+    right : ∀ {a b : Bool} → a ∧ b ≡ true → b ≡ true
+    right {true} {true} _ = refl
+
+    combine : ∀ {a b : Bool} → a ≡ true → b ≡ true → a ∧ b ≡ true
+    combine refl refl = refl
+
+    near : ∀ e → RM.decode (block e ⊞ RM.encode r sent) ≡ (c ⊕ˢ sent) →
+      RM.distance (block e) c ≤ RM.distance (block e) 0ˢ
+    near e decoded = subst₂ _≤_
+      (trans (cong (RM.distance (block e ⊞ RM.encode r sent)) decoded)
+        (trans (shift (block e) sent (c ⊕ˢ sent)) (cong (RM.distance (block e)) (⊕-cancel c sent))))
+      (trans (shift (block e) sent sent) (cong (RM.distance (block e)) (⊕-self sent)))
+      (RM.nearest (block e ⊞ RM.encode r sent) sent)
+
+    included : ∀ e → fibre e ≡ true → hit e ≡ true
+    included e h = combine (left h) (truth (N.≤⇒≤ᵇ
+      (subst₂ _≤_ refl (weight-cong (λ i → cong (support i Data.Bool.Base.∧_) (flat e i)))
+        (Overlap.balanced-close r (block e) rival
+          (near e (does-true (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (c ⊕ˢ sent)) (right h)))))))
+
+  -- This includes tie cases; it does not assume random tie-breaking.
+  bound : count fibre (vectors (V.len 7 r)) ≤ Hist.histogram support shell threshold
+  bound = N.≤-trans (count-mono fibre hit (vectors (V.len 7 r)) included)
+    (N.≤-reflexive (overlap-law support shell (λ j → threshold ≤ᵇ j)))
