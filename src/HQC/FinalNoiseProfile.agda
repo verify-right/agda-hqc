@@ -85,3 +85,48 @@ shell-profile-count {m} {n} col κ e = trans (count-cong point (vectors n)) (fin
     where import Data.Bool.Properties as BP
   finish true = trans (count-cong (λ v → BP.∧-identityʳ (Match col κ v)) (vectors n)) (colours col κ)
     where import Data.Bool.Properties as BP
+
+open import Data.Bool.Base using (_xor_)
+open import Probability.FixedWeight using (common; weight-cong)
+import Probability.PairOverlap as Pair
+import HQC.FinalNoiseShell as Shell
+
+private
+  -- Region and base both contain the flipped coordinate exactly in colour 0.
+  intersection-part : ∀ {n} (region base flips : Vector n) →
+    common (λ i → base i ∧ flips i) region ≡
+    part (Pair.Regions.col region base) flips zero
+  intersection-part {zero} region base flips = refl
+  intersection-part {suc n} region base flips = cong₂ _+_
+    (head (region zero) (base zero) (flips zero))
+    (intersection-part (tail region) (tail base) (tail flips))
+    where
+    head : ∀ a b c → (if (b ∧ c) ∧ a then 1 else 0) ≡
+      (if c ∧ same (Pair.code a b) zero then 1 else 0)
+    head false false false = refl
+    head false false true = refl
+    head false true false = refl
+    head false true true = refl
+    head true false false = refl
+    head true false true = refl
+    head true true false = refl
+    head true true true = refl
+
+  common-comm : ∀ {n} (u v : Vector n) → common u v ≡ common v u
+  common-comm u v = weight-cong (λ i → BP.∧-comm (u i) (v i))
+    where import Data.Bool.Properties as BP
+
+-- A four-colour profile determines the resulting weight in one region.
+-- Colour 0 contains base-one positions in the region; colour 1 contains
+-- base-zero positions in the region.
+region-output : ∀ {n} (region base flips : Vector n) κ →
+  Match (Pair.Regions.col region base) κ flips ≡ true →
+  common (λ i → base i xor flips i) region + 2 * κ zero ≡
+    common base region + (κ zero + κ (suc zero))
+region-output region base flips κ matched = Shell.region-after-flips base flips region
+  (κ zero + κ (suc zero)) (common base region) (κ zero)
+  (trans (common-comm flips region)
+    (trans (Pair.common-A region base flips)
+      (cong₂ _+_ (match-part _ κ flips matched zero) (match-part _ κ flips matched (suc zero)))))
+  refl
+  (trans (intersection-part region base flips) (match-part _ κ flips matched zero))
