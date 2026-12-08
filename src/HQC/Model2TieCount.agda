@@ -144,3 +144,23 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
     (N.≤-trans cert
       (N.≤-trans (lower-numerator (suc ρ))
         (N.≤-reflexive (N.*-comm (suc ρ * suc (suc ρ)) (count wrong (vectors (V.len 7 r)))))))
+
+  -- A lower bound for S and upper bound for Q can be certified separately.
+  -- This keeps large externally computed integer enclosures out of proof
+  -- reduction while retaining exact, one-sided arithmetic.
+  certified-interval : ∀ ρ L Slo Qhi → Slo ≤ Events.S → Events.Q ≤ Qhi →
+    L * (suc ρ * suc (suc ρ)) ≤ (2 * suc ρ * Slo + Slo) Data.Nat.Base.∸ Qhi →
+    L ≤ count wrong (vectors (V.len 7 r))
+  certified-interval ρ L Slo Qhi s-bound q-bound cert = certified-lower ρ L
+    (N.≤-trans cert (N.∸-mono
+      (N.+-mono-≤ (N.*-monoʳ-≤ (2 * suc ρ) s-bound) s-bound) q-bound))
+
+  check-lower : ℕ → ℕ → ℕ → ℕ → Bool
+  check-lower ρ L Slo Qhi = L * (suc ρ * suc (suc ρ)) ≤ᵇ
+    ((2 * suc ρ * Slo + Slo) Data.Nat.Base.∸ Qhi)
+
+  check-lower-sound : ∀ ρ L Slo Qhi → Slo ≤ Events.S → Events.Q ≤ Qhi →
+    check-lower ρ L Slo Qhi ≡ true → L ≤ count wrong (vectors (V.len 7 r))
+  check-lower-sound ρ L Slo Qhi s-bound q-bound checked =
+    certified-interval ρ L Slo Qhi s-bound q-bound
+      (N.≤ᵇ⇒≤ _ _ (subst T (sym checked) tt))
