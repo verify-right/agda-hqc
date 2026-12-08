@@ -125,3 +125,9 @@ the uniqueness hypothesis from the barycentric construction. Its fibre
 bound counts only wrong candidates. `contexts` sums such bounds over the
 choices made outside the pivot block; the exceptional magnitude may change
 with those choices.
+
+For candidates with nonzero error magnitude, `concrete-pivots` uses the
+actual Boolean zero test on the barycentric coefficient. A passing test
+supplies the nonzero-coefficient hypothesis of `ActualChoose.choose-fails`.
+The latter still requires the stated syndrome correspondence and a wrong
+systematic coordinate; it is not a claim about a different implementation.
