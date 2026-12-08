@@ -90,3 +90,9 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
     (HQC.ReedMullerShellHistogram.competitor-histogram r shell (32 * r) c)
   ... | false = trans (Probability.FixedWeight.overlap-law (V.codeword r (symbol c)) shell (λ j → suc (32 * r) ≤ᵇ j))
     (HQC.ReedMullerShellHistogram.competitor-histogram r shell (suc (32 * r)) c)
+
+  -- Exact first moment, retaining the actual priority of every rival.
+  S-exact : Events.S ≡ Probability.FixedWeight.total (λ c →
+    if priority c then HQC.ReedMullerShellHistogram.balanced r shell (32 * r)
+      else HQC.ReedMullerShellHistogram.balanced r shell (suc (32 * r))) competitors
+  S-exact = trans Events.S-singles (Probability.FixedWeight.total-cong single-count competitors)
