@@ -18,6 +18,7 @@ import HQC.ReedMuller as RM
 import HQC.ReedMullerVectors as V
 import HQC.MaximumLikelihood as ML
 import HQC.UnsafeOverlap as Overlap
+import HQC.ReedMullerUnflatten
 import HQC.ShellReferenceHistogram as Hist
 import HQC.ReedMullerShellHistogram
 open import HQC.ReedMullerFailure using (Competitor; symbol)
@@ -78,3 +79,8 @@ module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
     balanced-histogram : ∀ p → Hist.histogram (V.codeword r (symbol p)) shell threshold ≡
       HQC.ReedMullerShellHistogram.balanced r shell threshold
     balanced-histogram ((s , nz) , bit) rewrite zeros-∸ (V.codeword r (s , bit)) | V.non-constant-weight r s bit nz = refl
+
+-- The vector-to-block reconstruction discharges the representation premise.
+module Concrete (r shell : ℕ) (sent : RM.Symbol 7) (rival : Competitor) =
+  Fibre r shell (HQC.ReedMullerUnflatten.block {d = 7} {r = r})
+    (HQC.ReedMullerUnflatten.flat {d = 7} {r = r}) sent rival
