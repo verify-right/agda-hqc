@@ -164,3 +164,25 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
   check-lower-sound ρ L Slo Qhi s-bound q-bound checked =
     certified-interval ρ L Slo Qhi s-bound q-bound
       (N.≤ᵇ⇒≤ _ _ (subst T (sym checked) tt))
+
+  -- A complete local checker: the two enclosure checks refer to the exact
+  -- finite single and ordered-pair sums, not estimated moments.
+  S-value : ℕ
+  S-value = total (λ c → if priority c then HQC.ReedMullerShellHistogram.balanced r shell (32 * r)
+    else HQC.ReedMullerShellHistogram.balanced r shell (suc (32 * r))) competitors
+
+  Q-value : ℕ
+  Q-value = total (λ c → total (pair-value c) competitors) competitors
+
+  check-moments : ℕ → ℕ → ℕ → ℕ → Bool
+  check-moments ρ L Slo Qhi = (Slo ≤ᵇ S-value) ∧ ((Q-value ≤ᵇ Qhi) ∧ check-lower ρ L Slo Qhi)
+
+  check-moments-sound : ∀ ρ L Slo Qhi → check-moments ρ L Slo Qhi ≡ true →
+    L ≤ count wrong (vectors (V.len 7 r))
+  check-moments-sound ρ L Slo Qhi checked = check-lower-sound ρ L Slo Qhi
+    (subst (Slo ≤_) (sym S-exact)
+      (N.≤ᵇ⇒≤ Slo S-value (subst T (sym (left {a = Slo ≤ᵇ S-value} {b = (Q-value ≤ᵇ Qhi) ∧ check-lower ρ L Slo Qhi} checked)) tt)))
+    (subst (_≤ Qhi) (sym Q-exact)
+      (N.≤ᵇ⇒≤ Q-value Qhi (subst T (sym (left {a = Q-value ≤ᵇ Qhi} {b = check-lower ρ L Slo Qhi} (right {a = Slo ≤ᵇ S-value} {b = (Q-value ≤ᵇ Qhi) ∧ check-lower ρ L Slo Qhi} checked))) tt)))
+    (right {a = Q-value ≤ᵇ Qhi} {b = check-lower ρ L Slo Qhi}
+      (right {a = Slo ≤ᵇ S-value} {b = (Q-value ≤ᵇ Qhi) ∧ check-lower ρ L Slo Qhi} checked))
