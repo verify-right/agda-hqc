@@ -11,7 +11,7 @@ open import Data.Unit.Base using (tt)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst)
 open import Relation.Nullary.Decidable using (does; yes; no)
-open import Probability.FixedWeight using (Vector; weight; common; vectors; count)
+open import Probability.FixedWeight using (Vector; weight; common; vectors; count; count-cong; total; total-cong; upto)
 open import Probability.IncidenceSelection using (count-mono)
 import Coding.ChungErdos as CE
 import HQC.ReedMuller as RM
@@ -20,6 +20,7 @@ import HQC.ReedMullerUnflatten as U
 import HQC.MaximumLikelihood as ML
 import HQC.Model2RivalWitness as Witness
 import HQC.ReedMullerShellHistogram
+import Probability.PairOverlap as Pair
 open import HQC.ReedMullerFailure using (Competitor; symbol; competitors)
 open import HQC.TieFairness using (_⊞_; _⊕ˢ_)
 
@@ -34,9 +35,11 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
   overlap-count : Vector (V.len 7 r) → Competitor → ℕ
   overlap-count e c = common (V.codeword r (symbol c)) e
 
+  qualifies : Competitor → ℕ → Bool
+  qualifies c j = if priority c then 32 * r ≤ᵇ j else 32 * r <ᵇ j
+
   hit : Vector (V.len 7 r) → Competitor → Bool
-  hit e c = (weight e ≡ᵇ shell) ∧
-    (if priority c then 32 * r ≤ᵇ overlap-count e c else 32 * r <ᵇ overlap-count e c)
+  hit e c = (weight e ≡ᵇ shell) ∧ qualifies c (overlap-count e c)
 
   wrong : Vector (V.len 7 r) → Bool
   wrong e = (weight e ≡ᵇ shell) ∧ not (does (RM.decode (received e) ML.≟ sent))
@@ -96,3 +99,30 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
     if priority c then HQC.ReedMullerShellHistogram.balanced r shell (32 * r)
       else HQC.ReedMullerShellHistogram.balanced r shell (suc (32 * r))) competitors
   S-exact = trans Events.S-singles (Probability.FixedWeight.total-cong single-count competitors)
+
+  -- Exact two-rival count, retaining each rival's independent tie priority.
+  -- The four region sizes also handle equal or complementary supports.
+  pair-count : ∀ c d → count (λ e → hit e c ∧ hit e d) (vectors (V.len 7 r)) ≡
+    let A = V.codeword r (symbol c); B = V.codeword r (symbol d)
+        module R = Pair.Regions A B
+        G = λ x y → qualifies c x ∧ qualifies d y
+    in upto (λ i → upto (λ j → upto (λ k → Pair.term A B shell G i j k) R.s₂) R.s₁) R.s₀
+  pair-count c d = trans (count-cong (λ e → rearrange (weight e ≡ᵇ shell)
+    (qualifies c (overlap-count e c)) (qualifies d (overlap-count e d))) (vectors (V.len 7 r)))
+    (Pair.pair-law (V.codeword r (symbol c)) (V.codeword r (symbol d)) shell
+      (λ x y → qualifies c x ∧ qualifies d y))
+    where
+    rearrange : ∀ a b c → (a ∧ b) ∧ (a ∧ c) ≡ a ∧ (b ∧ c)
+    rearrange false b c = refl
+    rearrange true b c = refl
+
+  pair-value : Competitor → Competitor → ℕ
+  pair-value c d = let A = V.codeword r (symbol c); B = V.codeword r (symbol d)
+                       module R = Pair.Regions A B
+                       G = λ x y → qualifies c x ∧ qualifies d y
+                   in upto (λ i → upto (λ j → upto (λ k → Pair.term A B shell G i j k) R.s₂) R.s₁) R.s₀
+
+  -- Q counts ordered pairs, including the diagonal, exactly as required by
+  -- the checked Dawson–Sankoff inequality above.
+  Q-exact : Events.Q ≡ total (λ c → total (pair-value c) competitors) competitors
+  Q-exact = trans Events.Q-pairs (total-cong (λ c → total-cong (pair-count c) competitors) competitors)
