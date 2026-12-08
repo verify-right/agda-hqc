@@ -197,3 +197,33 @@ merge-profile {m} col merge κ v matched = every-intro _ (λ q → T-true
   gate : ∀ b {a c} → a ≡ c → (if b then a else 0) ≡ (if b then c else 0)
   gate false eq = refl
   gate true eq = eq
+
+open import Probability.Colours using (every-cong)
+
+private
+  part-col-cong : ∀ {m n} (a b : Fin n → Fin m) → (∀ i → a i ≡ b i) →
+    ∀ v j → part a v j ≡ part b v j
+  part-col-cong {m} {zero} a b eq v j = refl
+  part-col-cong {m} {suc n} a b eq v j = cong₂ _+_
+    (cong (λ x → if v zero ∧ same x j then 1 else 0) (eq zero))
+    (part-col-cong (λ i → a (suc i)) (λ i → b (suc i)) (λ i → eq (suc i)) (tail v) j)
+
+  match-col-cong : ∀ {m n} (a b : Fin n → Fin m) → (∀ i → a i ≡ b i) →
+    ∀ κ v → Match a κ v ≡ Match b κ v
+  match-col-cong a b eq κ v = every-cong
+    (λ j → cong (_≡ᵇ κ j) (part-col-cong a b eq v j))
+
+-- If a global colouring refines the region/base-bit partition, its single
+-- profile determines the region's XOR weight. The same profile can be used
+-- for every selected region, so no independence assumption is introduced.
+refined-region-output : ∀ {m n} (col : Fin n → Fin m) (merge : Fin m → Fin 4)
+  (region base flips : Vector n) κ →
+  (∀ i → merge (col i) ≡ Pair.code (region i) (base i)) →
+  Match col κ flips ≡ true →
+  let ν = λ q → W.sum (λ j → if same (merge j) q then κ j else 0) in
+  common (λ i → base i xor flips i) region + 2 * ν zero ≡
+    common base region + (ν zero + ν (suc zero))
+refined-region-output col merge region base flips κ refines matched =
+  region-output region base flips (λ q → W.sum (λ j → if same (merge j) q then κ j else 0))
+    (trans (sym (match-col-cong (λ i → merge (col i)) (Pair.Regions.col region base) refines (λ q → W.sum (λ j → if same (merge j) q then κ j else 0)) flips))
+      (merge-profile col merge κ flips matched))
