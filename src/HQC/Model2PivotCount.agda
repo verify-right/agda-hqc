@@ -85,3 +85,21 @@ module Barycentric {t : ℕ} (β : Byte) (nodes magnitudes : Vec Byte t)
     admissible-unique xs wrong excluded output _≟_ L A lower
       (λ x y ex ey → P.unique (output x) (output y) (nz x ex) (nz y ey)
         (exceptional x ex) (exceptional y ey)) fibres
+
+open import Probability.FixedWeight using (total)
+open import Probability.Finite using (total-mono)
+
+-- Sum the lower bounds over arbitrary nonpivot contexts. The excluded output
+-- may vary with the context, so no independence of the pivot test is needed.
+contexts : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
+  (wrong excluded : C → X → Bool) (output : C → X → Y)
+  (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A : C → ℕ) →
+  (∀ c → L c ≤ count (wrong c) (xs c)) →
+  (∀ c x y → (excluded c x ∧ wrong c x) ≡ true →
+    (excluded c y ∧ wrong c y) ≡ true → output c x ≡ output c y) →
+  (∀ c y → count (λ x → does (output c x ≟ y)) (xs c) ≤ A c) →
+  total (λ c → L c ∸ A c) cs ≤
+  total (λ c → count (λ x → not (excluded c x) ∧ wrong c x) (xs c)) cs
+contexts cs xs wrong excluded output _≟_ L A lower unique fibres = total-mono
+  (λ c → admissible-unique (xs c) (wrong c) (excluded c) (output c) _≟_
+    (L c) (A c) (lower c) (unique c) (fibres c)) cs
