@@ -86,3 +86,40 @@ module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
 module Concrete (r shell : ℕ) (sent : RM.Symbol 7) (rival : Competitor) =
   Fibre r shell (HQC.ReedMullerUnflatten.block {d = 7} {r = r})
     (HQC.ReedMullerUnflatten.flat {d = 7} {r = r}) sent rival
+
+open import Data.Nat.Base using (_<_)
+open import Data.Empty using (⊥-elim)
+open import Relation.Binary.PropositionalEquality using (sym; subst)
+open import Probability.FixedWeight using (count-none)
+import HQC.RivalEnumeration as Enumeration
+
+-- Below half the all-ones weight, its output fibre is empty.
+module Ones (r shell : ℕ) (below : shell < 64 * r) (sent : RM.Symbol 7) where
+  block = HQC.ReedMullerUnflatten.block {d = 7} {r = r}
+  fibre : Vector (V.len 7 r) → Bool
+  fibre e = (weight e ≡ᵇ shell) ∧
+    does (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (Enumeration.ones ⊕ˢ sent))
+
+  private
+    left : ∀ {a b : Bool} → a ∧ b ≡ true → a ≡ true
+    left {true} {true} _ = refl
+    right : ∀ {a b : Bool} → a ∧ b ≡ true → b ≡ true
+    right {true} {true} _ = refl
+
+    absent : ∀ e → fibre e ≡ false
+    absent e with fibre e in test
+    ... | false = refl
+    ... | true = ⊥-elim (N.<-irrefl refl (N.<-≤-trans below at-least))
+      where
+      shell-eq : weight e ≡ shell
+      shell-eq = N.≡ᵇ⇒≡ (weight e) shell (subst T (sym (left test)) tt)
+      output-eq : RM.decode (block e ⊞ RM.encode r sent) ≡ (Enumeration.ones ⊕ˢ sent)
+      output-eq = does-true (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (Enumeration.ones ⊕ˢ sent)) (right test)
+      flat-weight : weight (lookup (V.flatten (block e))) ≡ weight e
+      flat-weight = weight-cong (HQC.ReedMullerUnflatten.flat {d = 7} {r = r} e)
+      at-least : 64 * r ≤ shell
+      at-least = subst₂ _≤_ refl (trans flat-weight shell-eq)
+        (Overlap.ones-close r (block e) (near-output (block e) sent Enumeration.ones output-eq))
+
+  empty : count fibre (vectors (V.len 7 r)) ≡ 0
+  empty = count-none fibre absent (vectors (V.len 7 r))
