@@ -57,3 +57,46 @@ module Fibre (r shell : ℕ) (below : shell < 64 * r) (sent : Byte) where
     included : ∀ e → fibre y e ≡ true → Rival.Nonzero.fibre r shell below (C.symbol sent) (C.symbol y) e ≡ true
     included e h = combine (left h) (dec-true (decoded e ML.≟ (C.symbol y ⊕ˢ C.symbol sent))
       (decoded-eq e y (does-true (error e B.≟ y) (right h))))
+
+open import Data.Bool.Base using (false; not)
+open import Data.Nat.Base using (z≤n)
+open import Data.List.Base using (filterᵇ)
+open import Relation.Nullary.Decidable using (yes; no)
+open import Probability.FixedWeight using (count-none)
+open import Probability.Characters using (count-filterᵇ)
+
+module Wrong (r shell : ℕ) (below : shell < 64 * r) (sent : Byte) where
+  module F = Fibre r shell below sent
+  errors = filterᵇ (λ e → weight e ≡ᵇ shell) (vectors (V.len 7 r))
+  wrong : Vector (V.len 7 r) → Bool
+  wrong e = not (does (F.error e B.≟ 0𝔽))
+
+  -- The zero fibre contains no wrong candidates; every nonzero byte fibre
+  -- is covered by the balanced-rival bound.
+  bound : ∀ y → count (λ e → wrong e ∧ does (F.error e B.≟ y)) errors ≤
+    Histogram.balanced r shell (32 * r)
+  bound y with y B.≟ 0𝔽
+  ... | yes refl = N.≤-trans
+    (N.≤-reflexive (count-none _ no-zero errors)) z≤n
+    where
+    no-zero : ∀ e → (wrong e ∧ does (F.error e B.≟ 0𝔽)) ≡ false
+    no-zero e with does (F.error e B.≟ 0𝔽)
+    ... | false = refl
+    ... | true = refl
+  ... | no nz = N.≤-trans
+    (N.≤-reflexive (count-filterᵇ (λ e → weight e ≡ᵇ shell)
+      (λ e → wrong e ∧ does (F.error e B.≟ y)) (vectors (V.len 7 r))))
+    (N.≤-trans (count-mono _ (F.fibre y) (vectors (V.len 7 r)) included) (F.bound y nz))
+    where
+    left : ∀ {a b : Bool} → a ∧ b ≡ true → a ≡ true
+    left {true} {true} _ = refl
+    right : ∀ {a b : Bool} → a ∧ b ≡ true → b ≡ true
+    right {true} {true} _ = refl
+    included : ∀ e → ((weight e ≡ᵇ shell) ∧ (wrong e ∧ does (F.error e B.≟ y))) ≡ true → F.fibre y e ≡ true
+    included e h = combine {a = weight e ≡ᵇ shell} {b = does (F.error e B.≟ y)}
+      (left {a = weight e ≡ᵇ shell} {b = wrong e ∧ does (F.error e B.≟ y)} h)
+      (right {a = wrong e} {b = does (F.error e B.≟ y)}
+        (right {a = weight e ≡ᵇ shell} {b = wrong e ∧ does (F.error e B.≟ y)} h))
+      where
+      combine : ∀ {a b : Bool} → a ≡ true → b ≡ true → a ∧ b ≡ true
+      combine refl refl = refl
