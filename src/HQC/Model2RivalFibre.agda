@@ -24,6 +24,16 @@ import HQC.ReedMullerShellHistogram
 open import HQC.ReedMullerFailure using (Competitor; symbol)
 open import HQC.TieFairness using (_⊞_; _⊕ˢ_; 0ˢ; ⊕-cancel; ⊕-self; shift)
 
+-- A specified decoded output gives a nearest rival for the error block.
+near-output : ∀ {d r} (e : RM.Block d r) (sent c : RM.Symbol d) →
+  RM.decode (e ⊞ RM.encode r sent) ≡ (c ⊕ˢ sent) →
+  RM.distance e c ≤ RM.distance e 0ˢ
+near-output {r = r} e sent c decoded = subst₂ _≤_
+  (trans (cong (RM.distance (e ⊞ RM.encode r sent)) decoded)
+    (trans (shift e sent (c ⊕ˢ sent)) (cong (RM.distance e) (⊕-cancel c sent))))
+  (trans (shift e sent sent) (cong (RM.distance e) (⊕-self sent)))
+  (RM.nearest (e ⊞ RM.encode r sent) sent)
+
 module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
   (flat : ∀ e i → lookup (V.flatten (block e)) i ≡ e i)
   (sent : RM.Symbol 7) (rival : Competitor) where
@@ -51,19 +61,11 @@ module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
     combine : ∀ {a b : Bool} → a ≡ true → b ≡ true → a ∧ b ≡ true
     combine refl refl = refl
 
-    near : ∀ e → RM.decode (block e ⊞ RM.encode r sent) ≡ (c ⊕ˢ sent) →
-      RM.distance (block e) c ≤ RM.distance (block e) 0ˢ
-    near e decoded = subst₂ _≤_
-      (trans (cong (RM.distance (block e ⊞ RM.encode r sent)) decoded)
-        (trans (shift (block e) sent (c ⊕ˢ sent)) (cong (RM.distance (block e)) (⊕-cancel c sent))))
-      (trans (shift (block e) sent sent) (cong (RM.distance (block e)) (⊕-self sent)))
-      (RM.nearest (block e ⊞ RM.encode r sent) sent)
-
     included : ∀ e → fibre e ≡ true → hit e ≡ true
     included e h = combine (left h) (truth (N.≤⇒≤ᵇ
       (subst₂ _≤_ refl (weight-cong (λ i → cong (support i Data.Bool.Base.∧_) (flat e i)))
         (Overlap.balanced-close r (block e) rival
-          (near e (does-true (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (c ⊕ˢ sent)) (right h)))))))
+          (near-output (block e) sent c (does-true (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (c ⊕ˢ sent)) (right h)))))))
 
   -- This includes tie cases; it does not assume random tie-breaking.
   bound : count fibre (vectors (V.len 7 r)) ≤ Hist.histogram support shell threshold
