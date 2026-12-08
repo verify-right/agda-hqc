@@ -52,3 +52,8 @@ module Bound (r shell : ℕ) (below : shell < 64 * r) (sent : Byte) where
     (2 * suc ρ * T.Events.S Data.Nat.Base.+ T.Events.S) Data.Nat.Base.∸ T.Events.Q →
     L ≤ count W.wrong W.errors
   certified-lower ρ L cert = subst (L ≤_) (sym wrong-count) (T.certified-lower ρ L cert)
+
+  check-lower-sound : ∀ ρ L Slo Qhi → Slo ≤ T.Events.S → T.Events.Q ≤ Qhi →
+    T.check-lower ρ L Slo Qhi ≡ true → L ≤ count W.wrong W.errors
+  check-lower-sound ρ L Slo Qhi s-bound q-bound checked =
+    subst (L ≤_) (sym wrong-count) (T.check-lower-sound ρ L Slo Qhi s-bound q-bound checked)
