@@ -130,3 +130,49 @@ region-output region base flips κ matched = Shell.region-after-flips base flips
       (cong₂ _+_ (match-part _ κ flips matched zero) (match-part _ κ flips matched (suc zero)))))
   refl
   (trans (intersection-part region base flips) (match-part _ κ flips matched zero))
+
+-- Refining a colouring and then merging its colours preserves each count.
+-- This allows one global colouring to retain the separate base-bit regions.
+part-merge : ∀ {m k n} (col : Fin n → Fin m) (merge : Fin m → Fin k)
+  (v : Vector n) (target : Fin k) →
+  part (λ i → merge (col i)) v target ≡
+  W.sum (λ j → if same (merge j) target then part col v j else 0)
+part-merge {m} {k} {zero} col merge v target = sym (trans
+  (W.sum-cong-≋ {m} (λ j → zero-if (same (merge j) target))) (W.sum-zero m))
+  where
+  zero-if : ∀ b → (if b then 0 else 0) ≡ 0
+  zero-if false = refl
+  zero-if true = refl
+part-merge {m} {k} {suc n} col merge v target = trans
+  (cong ((if v zero ∧ same (merge (col zero)) target then 1 else 0) +_)
+    (part-merge (λ i → col (suc i)) merge (tail v) target))
+  (sym (trans (W.sum-cong-≋ {m} (λ j → split (same (merge j) target)
+    (v zero ∧ same (col zero) j) (part (λ i → col (suc i)) (tail v) j)))
+    (trans (sum-add
+      (λ j → if same (merge j) target then (if v zero ∧ same (col zero) j then 1 else 0) else 0)
+      (λ j → if same (merge j) target then part (λ i → col (suc i)) (tail v) j else 0))
+      (cong (_+ W.sum (λ j → if same (merge j) target
+      then part (λ i → col (suc i)) (tail v) j else 0)) head))))
+  where
+  split : ∀ b c x → (if b then (if c then 1 else 0) + x else 0) ≡
+    (if b then (if c then 1 else 0) else 0) + (if b then x else 0)
+  split false c x = refl
+  split true c x = refl
+
+  entry : ∀ j → (if same (merge j) target then (if v zero ∧ same (col zero) j then 1 else 0) else 0) ≡
+    W.I (col zero) j * (if v zero ∧ same (merge j) target then 1 else 0)
+  entry j with same (col zero) j in eq | same (merge j) target | v zero
+  ... | false | false | false = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | false | false | true = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | false | true | false = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | false | true | true = trans (sym (cong (λ b → if b then 1 else 0) eq))
+    (trans (delta (col zero) j) (sym (N.*-identityʳ (W.I (col zero) j))))
+  ... | true | false | false = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | true | false | true = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | true | true | false = sym (N.*-zeroʳ (W.I (col zero) j))
+  ... | true | true | true = trans (sym (cong (λ b → if b then 1 else 0) eq))
+    (trans (delta (col zero) j) (sym (N.*-identityʳ (W.I (col zero) j))))
+
+  head : W.sum (λ j → if same (merge j) target then (if v zero ∧ same (col zero) j then 1 else 0) else 0) ≡
+    (if v zero ∧ same (merge (col zero)) target then 1 else 0)
+  head = trans (W.sum-cong-≋ entry) (W.delta-left (col zero) (λ j → if v zero ∧ same (merge j) target then 1 else 0))
