@@ -78,3 +78,14 @@ module Enumeration {m n : ℕ} (col : Fin n → Fin m) where
       else 0) profiles
   exact-shell-sum e event outcome fixed = HQC.FinalNoiseProfile.shell-profile-sum
     col profiles e event outcome complete fixed
+
+  exact-weighted-shell-sum : ∀ e (value : Vector n → ℕ) (profile-value : (Fin m → ℕ) → ℕ) →
+    (∀ κ v → Match col κ v ≡ true → value v ≡ profile-value κ) →
+    Probability.FixedWeight.total (λ v → if Probability.FixedWeight.weight v Data.Nat.Base.≡ᵇ e then value v else 0)
+      (Probability.FixedWeight.vectors n) ≡
+    Probability.FixedWeight.total (λ κ →
+      (if W.sum κ Data.Nat.Base.≡ᵇ e then
+        Probability.Colours.prod (λ i → Probability.FixedWeight.choose (Probability.Colours.size col i) (κ i)) else 0)
+      Data.Nat.Base.* profile-value κ) profiles
+  exact-weighted-shell-sum e value profile-value fixed = HQC.FinalNoiseProfile.shell-profile-weighted-sum
+    col profiles e value profile-value complete fixed
