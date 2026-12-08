@@ -105,3 +105,26 @@ contexts : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
 contexts cs xs wrong excluded output _≟_ L A lower unique fibres = total-mono
   (λ c → admissible-unique (xs c) (wrong c) (excluded c) (output c) _≟_
     (L c) (A c) (lower c) (unique c) (fibres c)) cs
+
+open import Data.List.Base using ([]; _∷_; length)
+open import Relation.Binary.PropositionalEquality using (cong)
+
+private
+  constant-total : ∀ {C : Set} (cs : List C) a → total (λ _ → a) cs ≡ length cs Data.Nat.Base.* a
+  constant-total [] a = refl
+  constant-total (c ∷ cs) a = cong (a Data.Nat.Base.+_) (constant-total cs a)
+
+-- If the same lower count applies in each nonpivot context, it multiplies
+-- the number of contexts; the exceptional output may still vary by context.
+uniform-contexts : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
+  (wrong excluded : C → X → Bool) (output : C → X → Y)
+  (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A : ℕ) →
+  (∀ c → L ≤ count (wrong c) (xs c)) →
+  (∀ c x y → (excluded c x ∧ wrong c x) ≡ true →
+    (excluded c y ∧ wrong c y) ≡ true → output c x ≡ output c y) →
+  (∀ c y → count (λ x → wrong c x ∧ does (output c x ≟ y)) (xs c) ≤ A) →
+  length cs Data.Nat.Base.* (L ∸ A) ≤
+  total (λ c → count (λ x → not (excluded c x) ∧ wrong c x) (xs c)) cs
+uniform-contexts cs xs wrong excluded output _≟_ L A lower unique fibres =
+  N.≤-trans (N.≤-reflexive (sym (constant-total cs (L ∸ A))))
+    (contexts cs xs wrong excluded output _≟_ (λ _ → L) (λ _ → A) lower unique fibres)
