@@ -107,3 +107,12 @@ in this explicit product form.
 interpolant and its leading coefficient using the product-of-gaps
 denominators. These are the barycentric values used in the recurrence
 construction.
+
+For a fixed choice of all other blocks, suppose at least `L` candidate pivot
+words decode wrongly. If every excluded candidate has the same output error
+and at most `A` candidates produce that error, at least `L ∸ A` candidates
+remain. `HQC.Model2PivotCount.admissible` proves this finite counting step
+by splitting the wrong candidates into excluded and remaining words. It
+assumes the excluded words lie in a bounded fibre; connecting that assumption
+to the pivot uniqueness theorem and summing over block profiles are separate
+proof obligations. No independence of the excluded event is required.
