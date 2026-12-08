@@ -126,3 +126,21 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
   -- the checked Dawson–Sankoff inequality above.
   Q-exact : Events.Q ≡ total (λ c → total (pair-value c) competitors) competitors
   Q-exact = trans Events.Q-pairs (total-cong (λ c → total-cong (pair-count c) competitors) competitors)
+
+  -- A supplied integer lower certificate avoids division in the theorem.
+  -- The factor is positive because the parameter is suc ρ.
+  lower-numerator : ∀ ρ → (2 * ρ * Events.S + Events.S) Data.Nat.Base.∸ Events.Q ≤
+    ρ * suc ρ * count wrong (vectors (V.len 7 r))
+  lower-numerator ρ = N.m≤n+o⇒m∸n≤o (2 * ρ * Events.S + Events.S) Events.Q
+    (subst (λ z → 2 * ρ * Events.S + Events.S ≤ z)
+      (N.+-comm (ρ * suc ρ * count wrong (vectors (V.len 7 r))) Events.Q)
+      (dawson-sankoff ρ))
+
+  certified-lower : ∀ ρ L → L * (suc ρ * suc (suc ρ)) ≤
+    (2 * suc ρ * Events.S + Events.S) Data.Nat.Base.∸ Events.Q →
+    L ≤ count wrong (vectors (V.len 7 r))
+  certified-lower ρ L cert = N.*-cancelʳ-≤ L (count wrong (vectors (V.len 7 r)))
+    (suc ρ * suc (suc ρ))
+    (N.≤-trans cert
+      (N.≤-trans (lower-numerator (suc ρ))
+        (N.≤-reflexive (N.*-comm (suc ρ * suc (suc ρ)) (count wrong (vectors (V.len 7 r)))))))
