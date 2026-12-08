@@ -34,3 +34,17 @@ module Comparison (n e s c d : ℕ) where
     (N.≤-reflexive (sym (W.E-weights shell (d * n ^ s) g)))
     (C.dominated {w = λ i → (d * n ^ s) * shell i} {v = bernoulli}
       (c * choose n e) cert g (λ _ → z≤n))
+
+  -- A certificate indexed by the projected weight has only s + 1 cases.
+  transfer-by-weight :
+    (∀ f → f ≤ s →
+      (d * n ^ s) * (if f ≤ᵇ e then choose (n ∸ s) (e ∸ f) else 0) ≤
+      (c * choose n e) * (e ^ f * (n ∸ e) ^ (s ∸ f))) →
+    ∀ g → (d * n ^ s) * W.E shell g ≤ (c * choose n e) * W.E bernoulli g
+  transfer-by-weight cert = transfer (λ i → cert (weight (word i)) (weight-bound (word i)))
+    where
+    weight-bound : ∀ {k} (v : Probability.FixedWeight.Vector k) → weight v ≤ k
+    weight-bound {Data.Nat.Base.zero} v = z≤n
+    weight-bound {Data.Nat.Base.suc k} v with v Data.Fin.Base.zero
+    ... | Data.Bool.Base.false = N.m≤n⇒m≤1+n (weight-bound (Probability.FixedWeight.tail v))
+    ... | Data.Bool.Base.true = Data.Nat.Base.s≤s (weight-bound (Probability.FixedWeight.tail v))
