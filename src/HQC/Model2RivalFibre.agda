@@ -8,7 +8,7 @@ open import Data.Bool.Base using (Bool; true; false; T; _∧_)
 open import Data.Unit.Base using (tt)
 open import Data.Product.Base using (_,_)
 open import Data.Fin.Base using (Fin)
-open import Data.Vec.Base using (lookup)
+open import Data.Vec.Base using (lookup; fromList)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; cong; subst₂)
 open import Relation.Nullary.Decidable using (does)
 open import Probability.FixedWeight using (Vector; weight; common; vectors; count; overlap-law; weight-cong)
@@ -123,3 +123,28 @@ module Ones (r shell : ℕ) (below : shell < 64 * r) (sent : RM.Symbol 7) where
 
   empty : count fibre (vectors (V.len 7 r)) ≡ 0
   empty = count-none fibre absent (vectors (V.len 7 r))
+
+open import Data.Nat.Base using (z≤n)
+open import Data.Sum.Base using (inj₁; inj₂)
+open import HQC.ReedMullerFailure using (competitors)
+
+-- Every nonzero output difference is either balanced or the all-ones word.
+-- Thus the same weak-overlap histogram bounds every nonzero output fibre
+-- on shells below the all-ones decoding threshold.
+module Nonzero (r shell : ℕ) (below : shell < 64 * r) (sent : RM.Symbol 7) where
+  block = HQC.ReedMullerUnflatten.block {d = 7} {r = r}
+  fibre : RM.Symbol 7 → Vector (V.len 7 r) → Bool
+  fibre c e = (weight e ≡ᵇ shell) ∧
+    does (RM.decode (block e ⊞ RM.encode r sent) ML.≟ (c ⊕ˢ sent))
+
+  bound : ∀ c → c Relation.Binary.PropositionalEquality.≢ 0ˢ →
+    count (fibre c) (vectors (V.len 7 r)) ≤
+      HQC.ReedMullerShellHistogram.balanced r shell (32 * r)
+  bound c nz with Enumeration.complete c nz
+  ... | inj₁ eq = subst (λ q → count (fibre q) (vectors (V.len 7 r)) ≤
+      HQC.ReedMullerShellHistogram.balanced r shell (32 * r)) (sym eq)
+    (subst (_≤ HQC.ReedMullerShellHistogram.balanced r shell (32 * r))
+      (sym (Ones.empty r shell below sent)) z≤n)
+  ... | inj₂ (i , eq) = subst (λ q → count (fibre q) (vectors (V.len 7 r)) ≤
+      HQC.ReedMullerShellHistogram.balanced r shell (32 * r)) eq
+    (Concrete.weak-bound r shell sent (lookup (fromList competitors) i))
