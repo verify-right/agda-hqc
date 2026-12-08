@@ -9,7 +9,7 @@ open import Data.Bool.ListAction using (any)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Unit.Base using (tt)
 open import Data.Empty using (⊥-elim)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst)
 open import Relation.Nullary.Decidable using (does; yes; no)
 open import Probability.FixedWeight using (Vector; weight; common; vectors; count)
 open import Probability.IncidenceSelection using (count-mono)
@@ -19,6 +19,7 @@ import HQC.ReedMullerVectors as V
 import HQC.ReedMullerUnflatten as U
 import HQC.MaximumLikelihood as ML
 import HQC.Model2RivalWitness as Witness
+import HQC.ReedMullerShellHistogram
 open import HQC.ReedMullerFailure using (Competitor; symbol; competitors)
 open import HQC.TieFairness using (_⊞_; _⊕ˢ_)
 
@@ -79,3 +80,13 @@ module Bound (r shell : ℕ) (sent : RM.Symbol 7) where
     ρ * suc ρ * count wrong (vectors (V.len 7 r)) + Events.Q
   dawson-sankoff ρ = N.≤-trans (Events.events-dawson-sankoff ρ)
     (N.+-monoˡ-≤ Events.Q (N.*-monoʳ-≤ (ρ * suc ρ) union≤wrong))
+
+  -- A priority tie uses the weak threshold; other rivals use a strict one.
+  single-count : ∀ c → count (λ e → hit e c) (vectors (V.len 7 r)) ≡
+    (if priority c then HQC.ReedMullerShellHistogram.balanced r shell (32 * r)
+      else HQC.ReedMullerShellHistogram.balanced r shell (suc (32 * r)))
+  single-count c with priority c
+  ... | true = trans (Probability.FixedWeight.overlap-law (V.codeword r (symbol c)) shell (λ j → 32 * r ≤ᵇ j))
+    (HQC.ReedMullerShellHistogram.competitor-histogram r shell (32 * r) c)
+  ... | false = trans (Probability.FixedWeight.overlap-law (V.codeword r (symbol c)) shell (λ j → suc (32 * r) ≤ᵇ j))
+    (HQC.ReedMullerShellHistogram.competitor-histogram r shell (suc (32 * r)) c)
