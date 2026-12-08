@@ -12,6 +12,9 @@ open import Probability.FixedWeight using (Vector; count; total)
 import Probability.Finite as F
 open import HQC.Byte using (Byte)
 import HQC.Byte as B
+import HQC.Field
+import HQC.BMBarycentricPivot
+import Data.Vec.Base
 import HQC.ReedMullerVectors as V
 import HQC.Model2ContextProduct as Context
 import HQC.Model2ByteFibre as RMFibre
@@ -36,3 +39,41 @@ module Selected {A : Set} (FA : F.Finite (P.setoid A)) (k : ℕ)
     C.bound-with-block-lowers (λ _ → W.errors) (λ _ → W.wrong) excluded (λ _ → W.F.error)
       B._≟_ L (Histogram.balanced r shell (32 * r)) block-lower block-bounds
       (λ _ _ → lower) unique (λ _ _ → W.bound)
+
+  -- A context supplies the distinct error nodes and other nonzero error
+  -- magnitudes used by the checked barycentric construction.
+  module Barycentric {t : ℕ} (excluded : C.Ctx → Error → Bool) where
+    private
+      right-true : ∀ {a b : Bool} → a ∧ b ≡ true → b ≡ true
+      right-true {true} {true} _ = P.refl
+
+    record Data (c : C.Ctx) : Set where
+      field
+        β : Byte
+        nodes magnitudes : Data.Vec.Base.Vec Byte t
+        distinct : HQC.Field.Distinct (β Data.Vec.Base.∷ nodes)
+        βnz : β P.≢ HQC.Byte.0𝔽
+        nonzero : ∀ i → Data.Vec.Base.lookup (β Data.Vec.Base.∷ nodes) i P.≢ HQC.Byte.0𝔽
+        active : ∀ i → Data.Vec.Base.lookup magnitudes i P.≢ HQC.Byte.0𝔽
+      module Pivot = HQC.BMBarycentricPivot.First β nodes magnitudes distinct βnz nonzero active
+      field
+        output-nonzero : ∀ x → W.wrong x ≡ true → W.F.error x P.≢ HQC.Byte.0𝔽
+        exceptional : ∀ x (ex : (excluded c x ∧ W.wrong x) ≡ true) →
+          Pivot.For.C.D (W.F.error x) (output-nonzero x (right-true ex)) ≡ HQC.Byte.0𝔽
+
+    -- The exception-uniqueness premise of the fixed-profile bound is now
+    -- supplied by the checked barycentric pivot theorem in each context.
+    barycentric-bound : (L : ℕ) (block-lower : Fin k → ℕ) →
+      (∀ i → block-lower i ≤ count (q i) (F.Finite.elements FA)) →
+      L ≤ count W.wrong W.errors →
+      (∀ c → c ∈ C.selected → Data c) →
+      F.product FA block-lower * (L ∸ Histogram.balanced r shell (32 * r)) ≤
+      total (λ c → count (λ x → not (excluded c x) ∧ W.wrong x) W.errors) C.selected
+    barycentric-bound L block-lower blocks lower data-for = bound excluded L block-lower blocks lower unique
+      where
+      unique : ∀ c → c ∈ C.selected → ∀ x y → (excluded c x ∧ W.wrong x) ≡ true →
+        (excluded c y ∧ W.wrong y) ≡ true → W.F.error x ≡ W.F.error y
+      unique c mem x y ex ey = D.Pivot.unique (W.F.error x) (W.F.error y)
+        (D.output-nonzero x (right-true ex)) (D.output-nonzero y (right-true ey))
+        (D.exceptional x ex) (D.exceptional y ey)
+        where module D = Data (data-for c mem)
