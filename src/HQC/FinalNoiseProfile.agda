@@ -296,3 +296,12 @@ shell-profile-sum {m} {n} col profiles e event outcome cover fixed =
     (if (W.sum κ ≡ᵇ e) ∧ outcome κ then prod (λ i → choose (size col i) (κ i)) else 0)
   per-profile κ = trans (count-cong (λ v → sym (BP.∧-assoc (Match col κ v) (weight v ≡ᵇ e) (event v))) (vectors n))
     (shell-profile-event col κ e event (outcome κ) (fixed κ))
+
+matched-parts : ∀ {m n} (col : Fin n → Fin m) κ v → Match col κ v ≡ true →
+  ∀ i → part col v i ≡ κ i
+matched-parts = match-part
+
+match-from-parts : ∀ {m n} (col : Fin n → Fin m) κ v →
+  (∀ i → part col v i ≡ κ i) → Match col κ v ≡ true
+match-from-parts col κ v eq = every-intro _
+  (λ i → T-true (N.≡⇒≡ᵇ (part col v i) (κ i) (eq i)))
