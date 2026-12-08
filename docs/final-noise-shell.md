@@ -36,3 +36,10 @@ profile enumeration is finite and constructive, but is not an efficient
 numerical algorithm for HQC parameters. `HQC.FinalNoiseRegionColour.Disjoint` constructs the required colouring
 from an owner map, with owner zero representing the complement. Optimizing
 the sum and averaging over the cyclic-product base remain separate steps.
+
+`Joint.weighted-exact` extends the same sum to any natural-valued observable
+of the regional XOR weights. The observable must respect pointwise equality
+of the weight vectors. This covers products of profile-determined regional
+bounds, provided the colouring refines every region they inspect. The
+colouring for disjoint regions does not by itself refine overlapping rival
+supports; those need a common refinement before applying the theorem.
