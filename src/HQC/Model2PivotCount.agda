@@ -128,3 +128,26 @@ uniform-contexts : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
 uniform-contexts cs xs wrong excluded output _≟_ L A lower unique fibres =
   N.≤-trans (N.≤-reflexive (sym (constant-total cs (L ∸ A))))
     (contexts cs xs wrong excluded output _≟_ (λ _ → L) (λ _ → A) lower unique fibres)
+
+open import Data.List.Membership.Propositional using (_∈_)
+open import Data.List.Relation.Unary.Any using (here; there)
+
+-- Only contexts in the selected list need satisfy the pivot hypotheses.
+-- This is needed when other block positions are filtered by a fixed profile.
+uniform-contexts-on : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
+  (wrong excluded : C → X → Bool) (output : C → X → Y)
+  (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A : ℕ) →
+  (∀ c → c ∈ cs → L ≤ count (wrong c) (xs c)) →
+  (∀ c → c ∈ cs → ∀ x y → (excluded c x ∧ wrong c x) ≡ true →
+    (excluded c y ∧ wrong c y) ≡ true → output c x ≡ output c y) →
+  (∀ c → c ∈ cs → ∀ y → count (λ x → wrong c x ∧ does (output c x ≟ y)) (xs c) ≤ A) →
+  length cs Data.Nat.Base.* (L ∸ A) ≤
+  total (λ c → count (λ x → not (excluded c x) ∧ wrong c x) (xs c)) cs
+uniform-contexts-on [] xs wrong excluded output _≟_ L A lower unique fibres = z≤n
+uniform-contexts-on (c ∷ cs) xs wrong excluded output _≟_ L A lower unique fibres =
+  N.+-mono-≤
+    (admissible-unique (xs c) (wrong c) (excluded c) (output c) _≟_ L A
+      (lower c (here refl)) (unique c (here refl)) (fibres c (here refl)))
+    (uniform-contexts-on cs xs wrong excluded output _≟_ L A
+      (λ x mem → lower x (there mem)) (λ x mem → unique x (there mem))
+      (λ x mem → fibres x (there mem)))
