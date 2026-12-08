@@ -41,6 +41,15 @@ private
   common-comm : ∀ {n} (x y : Vector n) → common x y ≡ common y x
   common-comm x y = weight-cong (λ i → BP.∧-comm (x i) (y i))
 
+-- Flattening preserves the decoder distances used by overlap arguments.
+distance-vector-form : ∀ {d r} (e : RM.Block d r) c → RM.distance e c ≡
+  weight (λ i → lookup (V.flatten e) i xor V.codeword r c i)
+distance-vector-form = distance-vector
+
+distance-zero-form : ∀ {d r} (e : RM.Block d r) →
+  RM.distance e 0ˢ ≡ weight (lookup (V.flatten e))
+distance-zero-form = distance-zero
+
 -- A rival at least as close as zero has overlap at least half its weight.
 close-overlap : ∀ {d r} (e : RM.Block d r) c → RM.distance e c ≤ RM.distance e 0ˢ →
   weight (V.codeword r c) ≤ 2 * common (V.codeword r c) (lookup (V.flatten e))
