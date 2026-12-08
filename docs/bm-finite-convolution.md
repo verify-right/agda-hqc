@@ -116,3 +116,12 @@ by splitting the wrong candidates into excluded and remaining words. It
 assumes the excluded words lie in a bounded fibre; connecting that assumption
 to the pivot uniqueness theorem and summing over block profiles are separate
 proof obligations. No independence of the excluded event is required.
+
+`HQC.Model2PivotCount.admissible-unique` handles an unknown exceptional
+magnitude by searching the candidate list. If it finds an exception, the
+unique-output hypothesis places all exceptions in that output fibre; if it
+finds none, no candidates are excluded. `Barycentric.count-pivots` supplies
+the uniqueness hypothesis from the barycentric construction. Its fibre
+bound counts only wrong candidates. `contexts` sums such bounds over the
+choices made outside the pivot block; the exceptional magnitude may change
+with those choices.
