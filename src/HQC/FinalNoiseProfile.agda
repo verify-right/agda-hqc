@@ -305,3 +305,29 @@ match-from-parts : ∀ {m n} (col : Fin n → Fin m) κ v →
   (∀ i → part col v i ≡ κ i) → Match col κ v ≡ true
 match-from-parts col κ v eq = every-intro _
   (λ i → T-true (N.≡⇒≡ᵇ (part col v i) (κ i) (eq i)))
+
+open import Data.Nat.Base using (_∸_)
+
+-- The profile formula can be evaluated with natural subtraction because a
+-- matched profile guarantees that the subtracted count is available.
+refined-region-weight : ∀ {m n} (col : Fin n → Fin m) (merge : Fin m → Fin 4)
+  (region base flips : Vector n) κ →
+  (∀ i → merge (col i) ≡ Pair.code (region i) (base i)) →
+  Match col κ flips ≡ true →
+  let ν = λ q → W.sum (λ j → if same (merge j) q then κ j else 0) in
+  common (λ i → base i xor flips i) region ≡
+    (common base region + ν (suc zero)) ∸ ν zero
+refined-region-weight col merge region base flips κ refines matched =
+  trans (sym (N.m+n∸n≡m (common (λ i → base i xor flips i) region) (ν zero))) (cong (_∸ ν zero) reduced)
+  where
+  ν = λ q → W.sum (λ j → if same (merge j) q then κ j else 0)
+  arrange-left : ∀ a b → a + 2 * b ≡ (a + b) + b
+  arrange-left = solve-∀
+  arrange-right : ∀ a b c → a + (b + c) ≡ (a + c) + b
+  arrange-right = solve-∀
+  reduced : common (λ i → base i xor flips i) region + ν zero ≡
+    (common base region + ν (suc zero))
+  reduced = N.+-cancelʳ-≡ (ν zero) _ _
+    (trans (sym (arrange-left (common (λ i → base i xor flips i) region) (ν zero)))
+      (trans (refined-region-output col merge region base flips κ refines matched)
+        (arrange-right (common base region) (ν zero) (ν (suc zero)))))
