@@ -6,6 +6,7 @@ open import Data.Nat.Base using (ℕ; _*_; _≤_; _≤ᵇ_; _≡ᵇ_)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; true; false; T; _∧_)
 open import Data.Unit.Base using (tt)
+open import Data.Product.Base using (_,_)
 open import Data.Fin.Base using (Fin)
 open import Data.Vec.Base using (lookup)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; cong; subst₂)
@@ -18,6 +19,7 @@ import HQC.ReedMullerVectors as V
 import HQC.MaximumLikelihood as ML
 import HQC.UnsafeOverlap as Overlap
 import HQC.ShellReferenceHistogram as Hist
+import HQC.ReedMullerShellHistogram
 open import HQC.ReedMullerFailure using (Competitor; symbol)
 open import HQC.TieFairness using (_⊞_; _⊕ˢ_; 0ˢ; ⊕-cancel; ⊕-self; shift)
 
@@ -66,3 +68,13 @@ module Fibre (r shell : ℕ) (block : Vector (V.len 7 r) → RM.Block 7 r)
   bound : count fibre (vectors (V.len 7 r)) ≤ Hist.histogram support shell threshold
   bound = N.≤-trans (count-mono fibre hit (vectors (V.len 7 r)) included)
     (N.≤-reflexive (overlap-law support shell (λ j → threshold ≤ᵇ j)))
+
+  -- All balanced rivals have the same overlap histogram.
+  weak-bound : count fibre (vectors (V.len 7 r)) ≤
+    HQC.ReedMullerShellHistogram.balanced r shell threshold
+  weak-bound = N.≤-trans bound (N.≤-reflexive (balanced-histogram rival))
+    where
+    open import Probability.WordMoments using (zeros-∸)
+    balanced-histogram : ∀ p → Hist.histogram (V.codeword r (symbol p)) shell threshold ≡
+      HQC.ReedMullerShellHistogram.balanced r shell threshold
+    balanced-histogram ((s , nz) , bit) rewrite zeros-∸ (V.codeword r (s , bit)) | V.non-constant-weight r s bit nz = refl
