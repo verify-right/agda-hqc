@@ -227,3 +227,34 @@ refined-region-output col merge region base flips κ refines matched =
   region-output region base flips (λ q → W.sum (λ j → if same (merge j) q then κ j else 0))
     (trans (sym (match-col-cong (λ i → merge (col i)) (Pair.Regions.col region base) refines (λ q → W.sum (λ j → if same (merge j) q then κ j else 0)) flips))
       (merge-profile col merge κ flips matched))
+
+-- A profile-measurable event can be included in the shell count without
+-- breaking the common global weight constraint.
+shell-profile-event : ∀ {m n} (col : Fin n → Fin m) κ e
+  (event : Vector n → Bool) (outcome : Bool) →
+  (∀ v → Match col κ v ≡ true → event v ≡ outcome) →
+  count (λ v → (Match col κ v ∧ (weight v ≡ᵇ e)) ∧ event v) (vectors n) ≡
+  (if (W.sum κ ≡ᵇ e) ∧ outcome then prod (λ i → choose (size col i) (κ i)) else 0)
+shell-profile-event {m} {n} col κ e event false fixed = trans
+  (count-none _ point (vectors n)) (sym (zero-if (W.sum κ ≡ᵇ e)))
+  where
+  zero-if : ∀ b → (if b ∧ false then prod (λ i → choose (size col i) (κ i)) else 0) ≡ 0
+  zero-if false = refl
+  zero-if true = refl
+  point : ∀ v → ((Match col κ v ∧ (weight v ≡ᵇ e)) ∧ event v) ≡ false
+  point v with Match col κ v in eq
+  ... | false = refl
+  ... | true rewrite fixed v eq with weight v ≡ᵇ e
+  ...   | false = refl
+  ...   | true = refl
+shell-profile-event {m} {n} col κ e event true fixed = trans
+  (count-cong point (vectors n))
+  (trans (shell-profile-count col κ e) (cong (λ b → if b then prod (λ i → choose (size col i) (κ i)) else 0)
+    (sym (BP.∧-identityʳ (W.sum κ ≡ᵇ e)))))
+  where
+  import Data.Bool.Properties as BP
+  point : ∀ v → ((Match col κ v ∧ (weight v ≡ᵇ e)) ∧ event v) ≡
+    (Match col κ v ∧ (weight v ≡ᵇ e))
+  point v with Match col κ v in eq
+  ... | false = refl
+  ... | true rewrite fixed v eq = BP.∧-identityʳ (weight v ≡ᵇ e)
