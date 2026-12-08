@@ -16,3 +16,13 @@ coefficient-convolution argument.
 `region-after-flips` gives the same relation inside any chosen coordinate
 region. It uses a single shared flip word, so the statement preserves the
 dependence between regions.
+
+A colour can represent a selected region together with the base bit value;
+include the unselected coordinates as colours too. For one shared error
+vector, `HQC.FinalNoiseProfile.weight-profile` proves that its colour counts
+sum to its total weight. `shell-profile-count` combines this fact with
+`Probability.Colours.colours`: a profile whose counts sum to the required
+error weight has exactly the product of its binomial counts, and any other
+profile has count zero. Thus regional error counts are coupled by the common
+weight constraint. Summing these counts over profiles and relating them to
+local XOR-weight kernels are separate steps.
