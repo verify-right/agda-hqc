@@ -2,7 +2,7 @@
 -- Counting admissible pivot words after excluding one output fibre.
 module HQC.Model2PivotCount where
 
-open import Data.Nat.Base using (ℕ; _+_; _∸_; _≤_)
+open import Data.Nat.Base using (ℕ; _+_; _∸_; _≤_; z≤n)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; true; not; _∧_)
 open import Data.List.Base using (List)
@@ -21,3 +21,67 @@ admissible xs wrong excluded fibre L A lower included upper =
   N.m≤n+o⇒m∸n≤o L A (N.≤-trans lower
     (N.≤-trans (N.≤-reflexive (count-split excluded wrong xs))
       (N.+-monoˡ-≤ _ (N.≤-trans (count-mono _ _ xs included) upper))))
+
+open import Data.Bool.Base using (false)
+import Data.Bool.Properties as BP
+open import Data.Empty using (⊥-elim)
+open import Data.Product.Base using (proj₁; proj₂)
+open import Data.List.Relation.Unary.Any using (any?; satisfied)
+open import Relation.Nullary.Decidable using (Dec; yes; no; does)
+open import Relation.Binary.PropositionalEquality using (refl; sym; trans)
+open import Probability.FixedWeight using (count-cong)
+open import Probability.Finite using (count-absent)
+
+-- A unique exceptional output need not be known in advance. Search the
+-- finite candidate list: if an exception occurs its output names the fibre;
+-- otherwise the excluded count is zero.
+admissible-unique : ∀ {X Y : Set} (xs : List X) (wrong excluded : X → Bool)
+  (output : X → Y) (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A : ℕ) →
+  L ≤ count wrong xs →
+  (∀ x y → (excluded x ∧ wrong x) ≡ true → (excluded y ∧ wrong y) ≡ true → output x ≡ output y) →
+  (∀ y → count (λ x → does (output x ≟ y)) xs ≤ A) →
+  L ∸ A ≤ count (λ x → not (excluded x) ∧ wrong x) xs
+admissible-unique xs wrong excluded output _≟_ L A lower unique fibre-bound
+  with any? (λ x → (excluded x ∧ wrong x) BP.≟ true) xs
+... | yes hit = admissible xs wrong excluded (λ x → does (output x ≟ output (proj₁ (satisfied hit)))) L A lower included (fibre-bound _)
+  where
+  pivot = proj₁ (satisfied hit)
+  pivot-hit = proj₂ (satisfied hit)
+  included : ∀ x → (excluded x ∧ wrong x) ≡ true → does (output x ≟ output pivot) ≡ true
+  included x ex with output x ≟ output pivot
+  ... | yes _ = refl
+  ... | no ne = ⊥-elim (ne (unique x pivot ex pivot-hit))
+... | no absent = N.m≤n+o⇒m∸n≤o L A (N.≤-trans lower
+  (N.≤-trans (N.≤-reflexive (count-split excluded wrong xs))
+    (N.+-monoˡ-≤ _ (subst (_≤ A) (sym zero-count) z≤n))))
+  where
+  test : ∀ b → does (b BP.≟ true) ≡ b
+  test false = refl
+  test true = refl
+  zero-count : count (λ x → excluded x ∧ wrong x) xs ≡ 0
+  zero-count = trans (sym (count-cong (λ x → test (excluded x ∧ wrong x)) xs))
+    (count-absent (λ x → (excluded x ∧ wrong x) BP.≟ true) xs absent)
+
+open import HQC.Byte using (Byte; 0𝔽; _≟_)
+open import HQC.Field using (Distinct)
+import HQC.BMBarycentricPivot as Pivot
+open import Data.Vec.Base using (Vec; _∷_; lookup)
+open import Relation.Binary.PropositionalEquality using (_≢_)
+
+module Barycentric {t : ℕ} (β : Byte) (nodes magnitudes : Vec Byte t)
+  (distinct : Distinct (β ∷ nodes)) (βnz : β ≢ 0𝔽)
+  (nonzero : ∀ i → lookup (β ∷ nodes) i ≢ 0𝔽)
+  (active : ∀ i → lookup magnitudes i ≢ 0𝔽) where
+  module P = Pivot.First β nodes magnitudes distinct βnz nonzero active
+
+  count-pivots : ∀ {X : Set} (xs : List X) (wrong excluded : X → Bool)
+    (output : X → Byte) (L A : ℕ) → L ≤ count wrong xs →
+    (nz : ∀ x → (excluded x ∧ wrong x) ≡ true → output x ≢ 0𝔽) →
+    (exceptional : ∀ x (ex : (excluded x ∧ wrong x) ≡ true) →
+      P.For.C.D (output x) (nz x ex) ≡ 0𝔽) →
+    (∀ y → count (λ x → does (output x ≟ y)) xs ≤ A) →
+    L ∸ A ≤ count (λ x → not (excluded x) ∧ wrong x) xs
+  count-pivots xs wrong excluded output L A lower nz exceptional fibres =
+    admissible-unique xs wrong excluded output _≟_ L A lower
+      (λ x y ex ey → P.unique (output x) (output y) (nz x ex) (nz y ey)
+        (exceptional x ex) (exceptional y ey)) fibres
