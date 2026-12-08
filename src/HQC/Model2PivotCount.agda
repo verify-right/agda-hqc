@@ -39,17 +39,19 @@ admissible-unique : ∀ {X Y : Set} (xs : List X) (wrong excluded : X → Bool)
   (output : X → Y) (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A : ℕ) →
   L ≤ count wrong xs →
   (∀ x y → (excluded x ∧ wrong x) ≡ true → (excluded y ∧ wrong y) ≡ true → output x ≡ output y) →
-  (∀ y → count (λ x → does (output x ≟ y)) xs ≤ A) →
+  (∀ y → count (λ x → wrong x ∧ does (output x ≟ y)) xs ≤ A) →
   L ∸ A ≤ count (λ x → not (excluded x) ∧ wrong x) xs
 admissible-unique xs wrong excluded output _≟_ L A lower unique fibre-bound
   with any? (λ x → (excluded x ∧ wrong x) BP.≟ true) xs
-... | yes hit = admissible xs wrong excluded (λ x → does (output x ≟ output (proj₁ (satisfied hit)))) L A lower included (fibre-bound _)
+... | yes hit = admissible xs wrong excluded (λ x → wrong x ∧ does (output x ≟ output (proj₁ (satisfied hit)))) L A lower included (fibre-bound _)
   where
   pivot = proj₁ (satisfied hit)
   pivot-hit = proj₂ (satisfied hit)
-  included : ∀ x → (excluded x ∧ wrong x) ≡ true → does (output x ≟ output pivot) ≡ true
+  right-true : ∀ {a b} → a ∧ b ≡ true → b ≡ true
+  right-true {true} {true} _ = refl
+  included : ∀ x → (excluded x ∧ wrong x) ≡ true → (wrong x ∧ does (output x ≟ output pivot)) ≡ true
   included x ex with output x ≟ output pivot
-  ... | yes _ = refl
+  ... | yes _ = trans (BP.∧-identityʳ (wrong x)) (right-true ex)
   ... | no ne = ⊥-elim (ne (unique x pivot ex pivot-hit))
 ... | no absent = N.m≤n+o⇒m∸n≤o L A (N.≤-trans lower
   (N.≤-trans (N.≤-reflexive (count-split excluded wrong xs))
@@ -79,7 +81,7 @@ module Barycentric {t : ℕ} (β : Byte) (nodes magnitudes : Vec Byte t)
     (nz : ∀ x → (excluded x ∧ wrong x) ≡ true → output x ≢ 0𝔽) →
     (exceptional : ∀ x (ex : (excluded x ∧ wrong x) ≡ true) →
       P.For.C.D (output x) (nz x ex) ≡ 0𝔽) →
-    (∀ y → count (λ x → does (output x ≟ y)) xs ≤ A) →
+    (∀ y → count (λ x → wrong x ∧ does (output x ≟ y)) xs ≤ A) →
     L ∸ A ≤ count (λ x → not (excluded x) ∧ wrong x) xs
   count-pivots xs wrong excluded output L A lower nz exceptional fibres =
     admissible-unique xs wrong excluded output _≟_ L A lower
@@ -97,7 +99,7 @@ contexts : ∀ {C X Y : Set} (cs : List C) (xs : C → List X)
   (∀ c → L c ≤ count (wrong c) (xs c)) →
   (∀ c x y → (excluded c x ∧ wrong c x) ≡ true →
     (excluded c y ∧ wrong c y) ≡ true → output c x ≡ output c y) →
-  (∀ c y → count (λ x → does (output c x ≟ y)) (xs c) ≤ A c) →
+  (∀ c y → count (λ x → wrong c x ∧ does (output c x ≟ y)) (xs c) ≤ A c) →
   total (λ c → L c ∸ A c) cs ≤
   total (λ c → count (λ x → not (excluded c x) ∧ wrong c x) (xs c)) cs
 contexts cs xs wrong excluded output _≟_ L A lower unique fibres = total-mono
