@@ -44,3 +44,26 @@ module Selected {A : Set} (FA : F.Finite (P.setoid A)) (k : ℕ)
   bound xs wrong excluded output _≟_ L A′ lower unique fibres = N.≤-trans
     (N.≤-reflexive (cong (_* (L ∸ A′)) (sym selected-count)))
     (Pivot.uniform-contexts-on selected xs wrong excluded output _≟_ L A′ lower unique fibres)
+
+  private
+    product-mono : ∀ {j} (a b : Fin j → ℕ) → (∀ i → a i ≤ b i) →
+      F.product FA a ≤ F.product FA b
+    product-mono {Data.Nat.Base.zero} a b le = N.≤-refl
+    product-mono {Data.Nat.Base.suc j} a b le = N.*-mono-≤ (le Data.Fin.Base.zero)
+      (product-mono (λ i → a (Data.Fin.Base.suc i)) (λ i → b (Data.Fin.Base.suc i)) (λ i → le (Data.Fin.Base.suc i)))
+
+  -- A separate lower count per nonpivot block may be used. This is the
+  -- fixed-profile product of the V and L kernels with the pivot kernel W.
+  bound-with-block-lowers : ∀ {X Y : Set} (xs : Ctx → List X)
+    (wrong excluded : Ctx → X → Bool) (output : Ctx → X → Y)
+    (_≟_ : (a b : Y) → Dec (a ≡ b)) (L A′ : ℕ) (block-lower : Fin k → ℕ) →
+    (∀ i → block-lower i ≤ count (q i) (F.Finite.elements FA)) →
+    (∀ c → c ∈ selected → L ≤ count (wrong c) (xs c)) →
+    (∀ c → c ∈ selected → ∀ x y → (excluded c x ∧ wrong c x) ≡ true →
+      (excluded c y ∧ wrong c y) ≡ true → output c x ≡ output c y) →
+    (∀ c → c ∈ selected → ∀ y → count (λ x → wrong c x ∧ does (output c x ≟ y)) (xs c) ≤ A′) →
+    F.product FA block-lower * (L ∸ A′) ≤
+    total (λ c → count (λ x → not (excluded c x) ∧ wrong c x) (xs c)) selected
+  bound-with-block-lowers xs wrong excluded output _≟_ L A′ block-lower block-bounds lower unique fibres =
+    N.≤-trans (N.*-monoˡ-≤ (L ∸ A′) (product-mono block-lower _ block-bounds))
+      (bound xs wrong excluded output _≟_ L A′ lower unique fibres)
