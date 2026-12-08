@@ -26,3 +26,13 @@ error weight has exactly the product of its binomial counts, and any other
 profile has count zero. Thus regional error counts are coupled by the common
 weight constraint. Summing these counts over profiles and relating them to
 local XOR-weight kernels are separate steps.
+
+`HQC.FinalNoiseRegionEvents.Joint.exact` gives an exact count for simultaneous
+regional weight thresholds after XOR with one fixed-weight error vector. Its
+colouring must refine each region and base-bit partition, and must classify
+all coordinates. The theorem sums the compatible colour profiles; it does
+not require the regions to be independent or even disjoint. The current
+profile enumeration is finite and constructive, but is not an efficient
+numerical algorithm for HQC parameters. Constructing a suitable colouring,
+optimizing the sum and averaging over the cyclic-product base remain separate
+steps.
