@@ -331,3 +331,38 @@ refined-region-weight col merge region base flips κ refines matched =
     (trans (sym (arrange-left (common (λ i → base i xor flips i) region) (ν zero)))
       (trans (refined-region-output col merge region base flips κ refines matched)
         (arrange-right (common base region) (ν zero) (ν (suc zero)))))
+
+open import Probability.Finite using (total-zero)
+open import Probability.ListTotals using (total-gated; total-gated-constant)
+
+-- The same profile sum supports natural-valued observables, such as a
+-- product of shell proxies, provided their value is determined by profile.
+shell-profile-weighted-sum : ∀ {m n} (col : Fin n → Fin m) (profiles : List (Fin m → ℕ)) e
+  (value : Vector n → ℕ) (profile-value : (Fin m → ℕ) → ℕ) →
+  (∀ v → count (λ κ → Match col κ v) profiles ≡ 1) →
+  (∀ κ v → Match col κ v ≡ true → value v ≡ profile-value κ) →
+  total (λ v → if weight v ≡ᵇ e then value v else 0) (vectors n) ≡
+  total (λ κ → (if W.sum κ ≡ᵇ e then prod (λ i → choose (size col i) (κ i)) else 0) * profile-value κ) profiles
+shell-profile-weighted-sum {m} {n} col profiles e value profile-value cover fixed =
+  trans (total-cong (λ v → sym (per-word v)) (vectors n))
+  (trans (total-swap (λ v κ → if Match col κ v ∧ (weight v ≡ᵇ e) then value v else 0)
+    (vectors n) profiles) (total-cong per-profile profiles))
+  where
+  per-word : ∀ v → total (λ κ → if Match col κ v ∧ (weight v ≡ᵇ e) then value v else 0) profiles ≡
+    (if weight v ≡ᵇ e then value v else 0)
+  per-word v with weight v ≡ᵇ e
+  ... | false = trans (total-cong (λ κ → cong (λ b → if b then value v else 0)
+      (BP.∧-zeroʳ (Match col κ v))) profiles) (total-zero profiles)
+  ... | true = trans (total-cong (λ κ → cong (λ b → if b then value v else 0)
+      (BP.∧-identityʳ (Match col κ v))) profiles)
+    (trans (total-gated-constant (λ κ → Match col κ v) (value v) profiles)
+      (trans (cong (_* value v) (cover v)) (N.*-identityˡ (value v))))
+
+  match-of : ∀ a b → a ∧ b ≡ true → a ≡ true
+  match-of true true _ = refl
+
+  per-profile : ∀ κ → total (λ v → if Match col κ v ∧ (weight v ≡ᵇ e) then value v else 0) (vectors n) ≡
+    (if W.sum κ ≡ᵇ e then prod (λ i → choose (size col i) (κ i)) else 0) * profile-value κ
+  per-profile κ = trans (total-gated (λ v → Match col κ v ∧ (weight v ≡ᵇ e)) value (profile-value κ)
+      (λ v ok → fixed κ v (match-of (Match col κ v) (weight v ≡ᵇ e) ok)) (vectors n))
+    (cong (_* profile-value κ) (shell-profile-count col κ e))
