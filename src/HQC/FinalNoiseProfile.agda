@@ -258,3 +258,41 @@ shell-profile-event {m} {n} col κ e event true fixed = trans
   point v with Match col κ v in eq
   ... | false = refl
   ... | true rewrite fixed v eq = BP.∧-identityʳ (weight v ≡ᵇ e)
+
+open import Data.List.Base using (List)
+open import Probability.FixedWeight using (total; count-total; total-cong)
+open import Probability.Finite using (total-swap)
+import Data.Bool.Properties as BP
+
+-- Summing over any complete, nonduplicated profile list gives the exact
+-- shell count. The cover hypothesis states the uniqueness explicitly.
+shell-profile-sum : ∀ {m n} (col : Fin n → Fin m) (profiles : List (Fin m → ℕ)) e
+  (event : Vector n → Bool) (outcome : (Fin m → ℕ) → Bool) →
+  (∀ v → count (λ κ → Match col κ v) profiles ≡ 1) →
+  (∀ κ v → Match col κ v ≡ true → event v ≡ outcome κ) →
+  count (λ v → (weight v ≡ᵇ e) ∧ event v) (vectors n) ≡
+  total (λ κ → if (W.sum κ ≡ᵇ e) ∧ outcome κ
+    then prod (λ i → choose (size col i) (κ i)) else 0) profiles
+shell-profile-sum {m} {n} col profiles e event outcome cover fixed =
+  trans (count-total target (vectors n))
+  (trans (total-cong (λ v → sym (per-word v)) (vectors n))
+  (trans (total-cong (λ v → count-total (λ κ → pred v κ) profiles) (vectors n))
+  (trans (total-swap (λ v κ → if pred v κ then 1 else 0) (vectors n) profiles)
+  (trans (total-cong (λ κ → sym (count-total (λ v → pred v κ) (vectors n))) profiles)
+    (total-cong per-profile profiles)))))
+  where
+  target : Vector n → Bool
+  target v = (weight v ≡ᵇ e) ∧ event v
+
+  pred : Vector n → (Fin m → ℕ) → Bool
+  pred v κ = Match col κ v ∧ target v
+
+  per-word : ∀ v → count (pred v) profiles ≡ (if target v then 1 else 0)
+  per-word v with target v
+  ... | false = count-none _ (λ κ → BP.∧-zeroʳ (Match col κ v)) profiles
+  ... | true = trans (count-cong (λ κ → BP.∧-identityʳ (Match col κ v)) profiles) (cover v)
+
+  per-profile : ∀ κ → count (λ v → pred v κ) (vectors n) ≡
+    (if (W.sum κ ≡ᵇ e) ∧ outcome κ then prod (λ i → choose (size col i) (κ i)) else 0)
+  per-profile κ = trans (count-cong (λ v → sym (BP.∧-assoc (Match col κ v) (weight v ≡ᵇ e) (event v))) (vectors n))
+    (shell-profile-event col κ e event (outcome κ) (fixed κ))
