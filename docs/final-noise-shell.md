@@ -33,6 +33,6 @@ colouring must refine each region and base-bit partition, and must classify
 all coordinates. The theorem sums the compatible colour profiles; it does
 not require the regions to be independent or even disjoint. The current
 profile enumeration is finite and constructive, but is not an efficient
-numerical algorithm for HQC parameters. Constructing a suitable colouring,
-optimizing the sum and averaging over the cyclic-product base remain separate
-steps.
+numerical algorithm for HQC parameters. `HQC.FinalNoiseRegionColour.Disjoint` constructs the required colouring
+from an owner map, with owner zero representing the complement. Optimizing
+the sum and averaging over the cyclic-product base remain separate steps.
